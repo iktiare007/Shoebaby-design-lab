@@ -1,3 +1,10 @@
+import {
+  restoreDesign,
+  library,
+  centerline,
+  halfWidth,
+  clamp,
+} from "./workshop.js";
 import * as T from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { parts } from "./design.js";
@@ -85,45 +92,41 @@ function grid(n, m, fn) {
   return g;
 }
 export function build(d, maps, showLast = false) {
+  d = restoreDesign(d);
+  const r = d.length / 270,
+    byId = Object.fromEntries(library(d).map((p) => [p.id, p]));
+  let key = null;
   const group = new T.Group();
   const finishes = d.finishes.map((f) => surface(f, maps));
   function add(g, part, material = finishes[part]) {
+    const id = key ?? [null, "footbed", "midsole", "outsole"][part];
+    const piece = byId[id];
+    if (piece && material === finishes[part] && part === piece.slot)
+      material = surface(piece, maps);
     if (g.hasAttribute("color")) {
       material = material.clone();
       material.vertexColors = true;
     }
     const mesh = new T.Mesh(g, material);
-    mesh.name = parts[part] || "Last";
+    mesh.name = piece?.name || parts[part] || "Last";
+    mesh.userData.component = id;
     mesh.userData.part = part;
     group.add(mesh);
     return mesh;
   }
   const half = d.length / 2;
-  const width = (x) => {
-    const t = x / half;
-    const w =
-      0.81 +
-      0.19 * exp(-((t + 0.46) ** 2) / 0.166) -
-      0.113 * exp(-((t - 0.31) ** 2) / 0.073);
-    return (
-      (d.width / 2) *
-      w *
-      sqrt(max(0, 1 - pow(abs(t), 4.2))) *
-      (1 +
-        (d.last === "Wide toe" ? 0.1 : d.last === "Narrow" ? -0.09 : 0) *
-          max(0, -t * 1.45))
-    );
-  };
-  const axis = (x) => 5 * sin((x / half) * 3);
+  const width = (x) => halfWidth(d, x);
+  const axis = (x) => centerline(d, x);
   const rise = (x) =>
-    (7 * max(0, -x / half - 0.55) ** 2) / 0.2025 + 2 * max(0, x / half) ** 4;
+    (d.spring * max(0, -x / half - 0.55) ** 2) / 0.2025 +
+    2 * max(0, x / half) ** 4;
   const base = (x) => rise(x) + d.sole;
   const top = (x) =>
     base(x) +
     d.mid +
-    d.heel * ((x / half + 1) / 2) ** 1.65 +
+    d.heel * ((x / half + 1) / 2) ** d.pitch +
     d.arch * exp(-((x / half - 0.27) ** 2) / 0.068);
-  const bed = (x) => top(x) + 5;
+  const bed = (x) => top(x) + byId.footbed.thickness;
   const flip = d.style === "Flip-flop",
     closed = d.style === "Closed shoe";
   function layer(part, rows) {
@@ -136,7 +139,7 @@ export function build(d, maps, showLast = false) {
           z = axis(x) + (a < PI ? 1 : -1) * width(b) * factor;
         const y = height(x);
         let ao = shade;
-        if (part === 1 && !flip) {
+        if (part === 1 && !flip && !closed) {
           for (const [pos, w] of d.straps)
             ao *= 1 - 0.84 * exp(-(((x - pos) / (w * 0.78)) ** 2));
         }
@@ -160,7 +163,7 @@ export function build(d, maps, showLast = false) {
     [0, () => 3],
   ]);
   // Individual tread blocks follow the curve of the toe.
-  const count = Math.round(d.length / 8);
+  const count = d.grip ? Math.round(d.length / 8) : 0;
   for (let i = 0; i < count; i++) {
     const profiles = [
       [0, zero],
@@ -190,6 +193,42 @@ export function build(d, maps, showLast = false) {
     [0.985, top, 0.6],
     [0, () => 3],
   ]);
+  if (d.heel > 0) {
+    for (const id of ["heel", "lift", "topPiece"]) {
+      if (!byId[id]) continue;
+      key = id;
+      add(
+        grid(80, 8, (u, v) => {
+          const a = 2 * PI * u;
+          const x = half * (0.72 + 0.28 * cos(a));
+          const side = Math.sign(sin(a));
+          const z =
+            axis(x) +
+            width(x) * 0.998 * side * Math.min(1, Math.abs(sin(a)) * 5);
+          const lift = byId.lift
+            ? Math.min(0.28, byId.lift.thickness / d.heel)
+            : 0;
+          const tip = byId.topPiece
+            ? Math.min(0.24, byId.topPiece.thickness / d.heel)
+            : 0;
+          const [start, stop] =
+            id === "heel"
+              ? [0, 1 - lift - tip]
+              : id === "lift"
+                ? [1 - tip - lift, 1 - tip]
+                : [1 - tip, 1];
+          const y =
+            top(x) -
+            d.heel *
+              ((x / half + 1) / 2) ** d.pitch *
+              (start + v * (stop - start));
+          return [[x, y, z], u * 4, v];
+        }),
+        byId[id].slot,
+      );
+    }
+    key = null;
+  }
   layer(1, [
     [0, () => 3],
     [0.98, top, 0.48],
@@ -204,7 +243,13 @@ export function build(d, maps, showLast = false) {
       (x) => bed(x) - 1.5 * (1 - exp(-i / 4)),
     ]),
   ]);
-  if (!showLast && !closed && typeof document !== "undefined") {
+  if (
+    !byId.sock &&
+    !byId.insock &&
+    !showLast &&
+    !closed &&
+    typeof document !== "undefined"
+  ) {
     const stamp = document.createElement("canvas");
     stamp.width = 512;
     stamp.height = 256;
@@ -226,8 +271,12 @@ export function build(d, maps, showLast = false) {
     });
     add(
       grid(32, 12, (u, v) => {
-        const x = half * 0.664 + (u - 0.5) * 39;
-        return [[x, bed(x) - 0.48, axis(x) + (v - 0.5) * 19.5], u, 1 - v];
+        const x = half * 0.664 + (u - 0.5) * 39 * r;
+        return [
+          [x, bed(x) - 0.48, axis(x) + (v - 0.5) * 19.5 * r],
+          u,
+          d.mirror ? v : 1 - v,
+        ];
       }),
       1,
       branding,
@@ -251,58 +300,288 @@ export function build(d, maps, showLast = false) {
     const mesh = add(new T.SphereGeometry(r, 20, 14), part, mat);
     mesh.position.copy(p);
   }
-  if (showLast || closed) {
+  // Split the closed shell along the throat. The two quarters leave a collar opening.
+  const shell = (u, v, offset = 0) => {
+    const x = (u - 0.5) * d.length * 0.996,
+      z = axis(x) + Math.cos(v * PI) * (width(x) * 0.99 + offset);
+    const ball = d.girth * 0.135;
+    const y =
+      bed(x) -
+      3 * r +
+      Math.pow(Math.max(0, sin(v * PI)), 0.82) *
+        Math.pow(Math.max(0, sin(u * PI)), 0.26) *
+        (ball +
+          (d.instep - ball) * Math.exp(-(((u - 0.67) / 0.24) ** 2)) +
+          offset);
+    return V(x, y, z);
+  };
+  const edge = (u) =>
+    0.365 -
+    0.16 * clamp((u - 0.57) / 0.12, 0, 1) +
+    0.285 * clamp((u - 0.89) / 0.11, 0, 1);
+  if (showLast)
     add(
-      grid(180, 80, (u, v) => {
-        const x = (u - 0.5) * d.length * 0.96,
-          z = cos(v * PI) * width(x) * 0.945 + axis(x);
-        const y =
-          bed(x) -
-          2 +
-          pow(sin(PI * v), 0.82) *
-            pow(sin(PI * u), 0.32) *
-            (33 + 39 * exp(-(((u - 0.68) / 0.22) ** 2)));
-        return [[x, y, z], x / 43, v * 3];
-      }),
-      showLast ? 6 : 0,
-      showLast ? plain("#D1B194") : finishes[0],
+      grid(144, 56, (u, v) => [shell(u, v), u * 5, v * 3]),
+      6,
+      plain("#D1B194"),
     );
+  if (closed && !showLast) {
+    function panel(id, a, b, lo, hi, offset) {
+      if (!byId[id]) return;
+      key = id;
+      add(
+        grid(50, 26, (s, t) => {
+          const u = a + (b - a) * s,
+            v = lo(u) + (hi(u) - lo(u)) * t;
+          return [
+            shell(u, v, offset),
+            u * 5,
+            v * 3,
+            0.6 + 0.4 * Math.sin(PI * v),
+          ];
+        }),
+        byId[id].slot,
+      );
+      if (byId[id].stitch) {
+        for (let j = 0; j < 24; j++)
+          pipe(
+            samples(3, (q) => {
+              const u = a + ((b - a) * (j + 0.72 * q)) / 24;
+              return shell(u, hi(u) - 0.012, offset + 0.35);
+            }),
+            0.3 * r,
+            5,
+            null,
+            thread,
+          );
+      }
+    }
+    const both = (id, a, b, offset) => {
+      panel(id, a, b, () => 0, edge, offset);
+      panel(
+        id,
+        a,
+        b,
+        (u) => 1 - edge(u),
+        () => 1,
+        offset,
+      );
+    };
+    panel(
+      "vamp",
+      0,
+      0.454,
+      () => 0,
+      () => 1,
+      2 * r,
+    );
+    panel(
+      "vampLining",
+      0,
+      0.453,
+      () => 0,
+      () => 1,
+      -1 * r,
+    );
+    panel(
+      "puff",
+      0.01,
+      0.22,
+      () => 0.03,
+      () => 0.97,
+      -2 * r,
+    );
+    both("quarter", 0.445, 1, 1 * r);
+    both("quarterLining", 0.444, 1, -0.7 * r);
+    both("counter", 0.85, 1, 2.6 * r);
+    both("stiffener", 0.85, 1, -2 * r);
+    panel(
+      "tongue",
+      0.37,
+      0.69,
+      () => 0.31,
+      () => 0.69,
+      1.6 * r,
+    );
+    panel(
+      "saddle",
+      0.352,
+      0.433,
+      () => 0,
+      () => 1,
+      4 * r,
+    );
+    for (const side of [0, 1]) {
+      const v = (u, dt = 0) => (side ? 1 - edge(u) + dt : edge(u) - dt);
+      panel(
+        "facer",
+        0.441,
+        0.623,
+        (u) => v(u, side ? 0 : 0.082),
+        (u) => v(u, side ? 0.082 : 0),
+        3 * r,
+      );
+      if (byId.collar) {
+        key = "collar";
+        pipe(
+          samples(42, (t) => shell(0.6 + 0.39 * t, v(0.6 + 0.39 * t), 1 * r)),
+          3.4 * r,
+          1,
+        );
+      }
+      if (d.laces !== false) {
+        key = null;
+        for (let i = 0; i < 4; i++) {
+          const u = 0.466 + 0.043 * i;
+          const eye = shell(u, v(u, 0.039), 5 * r);
+          const hole = add(
+            new T.TorusGeometry(
+              2.8 * r,
+              r,
+              8,
+              22,
+              d.hooks ? PI * 1.55 : 2 * PI,
+            ),
+            4,
+          );
+          hole.position.copy(eye);
+          hole.rotation.x = side ? 1.14 : -1.14;
+          if (i < 3)
+            pipe(
+              samples(18, (t) =>
+                shell(
+                  u + 0.043 * t,
+                  v(u, 0.039) * (1 - t) + (1 - v(u + 0.043, 0.039)) * t,
+                  (5 + side * 1.5 + 3 * sin(PI * t)) * r,
+                ),
+              ),
+              1.35 * r,
+              5,
+            );
+        }
+      }
+    }
   }
+  if (!showLast) {
+    for (const [id, f, y] of [
+      ["sock", 0.93, 0.7],
+      ["insock", 0.91, 1.2],
+      ["filling", 0.87, -7],
+      ["shank", 0.3, -8],
+    ]) {
+      if (!byId[id]) continue;
+      key = id;
+      add(
+        grid(60, 24, (u, v) => {
+          const x =
+            (u - 0.5) * d.length * f + (id === "shank" ? half * 0.26 : 0);
+          return [
+            [x, bed(x) + y * r, axis(x) + (2 * v - 1) * width(x) * f],
+            u * 4,
+            v * 2,
+          ];
+        }),
+        byId[id].slot,
+      );
+    }
+    if (byId.welt) {
+      key = "welt";
+      pipe(
+        samples(128, (t) => {
+          const x = half * cos(t * PI * 2);
+          return V(x, top(x), axis(x) + (t > 0.5 ? -1 : 1) * width(x));
+        }),
+        1.75 * r,
+        0,
+      );
+    }
+    if (byId.ankle) {
+      key = "ankle";
+      const x = half * 0.58;
+      add(
+        grid(80, 6, (u, v) => [
+          [
+            x + cos(2 * PI * u) * d.width * 0.36,
+            bed(x) + r * (48 + 17 * v),
+            axis(x) + sin(2 * PI * u) * d.width * 0.435,
+          ],
+          u * 4,
+          v,
+        ]),
+        0,
+      );
+      for (const side of [-1, 1])
+        add(
+          grid(8, 18, (u, v) => {
+            const xx = x + (u - 0.5) * 14 * r;
+            return [
+              [
+                xx,
+                top(xx) + v * 56 * r,
+                axis(xx) + side * (width(xx) * (1 - v) + v * d.width * 0.435),
+              ],
+              u,
+              v,
+            ];
+          }),
+          0,
+        );
+    }
+  }
+  key = null;
   if (flip && !showLast) {
-    const toe = V(-half * 0.68, bed(-half * 0.68) + 22, axis(-half * 0.68) - 9);
-    pipe([toe.clone().add(V(0, -24, 0)), toe], 4, 0);
+    key = "post";
+    const toe = V(
+      -half * 0.68,
+      bed(-half * 0.68) + 22 * r,
+      axis(-half * 0.68) - 9 * r,
+    );
+    pipe([toe.clone().add(V(0, -24 * r, 0)), toe], 4 * r, 0);
+    key = "strap0";
     for (const side of [-1, 1]) {
       const [x, w, h] = d.straps[0];
       const path = new T.CatmullRomCurve3([
         toe,
-        V(-48, bed(-48) + h * 0.9, side * 23),
-        V(x + 13, bed(x + 13) + h * 0.73, side * width(x + 13) * 0.87),
-        V(x + 28, top(x + 28), axis(x + 28) + side * width(x + 28)),
+        V(-48 * r, bed(-48 * r) + h * 0.9, side * 23 * r),
+        V(
+          x + 13 * r,
+          bed(x + 13 * r) + h * 0.73,
+          side * width(x + 13 * r) * 0.87,
+        ),
+        V(
+          x + 28 * r,
+          top(x + 28 * r),
+          axis(x + 28 * r) + side * width(x + 28 * r),
+        ),
       ]);
       add(
         grid(80, 32, (u, v) => {
           const p = path.getPoint(u),
             a = 2 * PI * v;
           p.y += w * 0.5 * sin(a);
-          p.z += 2.6 * cos(a);
+          p.z += byId.strap0.thickness * 0.65 * cos(a);
           return [p, u * 3, v * 0.7];
         }),
         0,
       );
     }
   }
-  if (!flip && !showLast)
-    for (const [x0, w, h] of d.straps) {
+  if (!closed && !flip && !showLast)
+    for (const [i, [x0, w, h]] of d.straps.entries()) {
+      key = "strap" + i;
+      const spec = byId[key];
       const buckle = d.hardware !== "None",
         R = width(x0),
         length = (PI * (R + h)) / 2 + 14;
       // s follows the arch, t measures across the strap, offset follows its normal.
       function at(t, s, offset = 0) {
+        if (spec.template === "Tapered") t *= 1 - 0.44 * s;
+        if (spec.template === "Rounded") t *= 1 - 0.18 * Math.pow(2 * s - 1, 6);
         const a = PI * s,
           x = x0 + t + sin(a) * (-3.5 + 2 * s) + 2 * (s - 0.5);
-        const r = width(x) + 0.8;
-        const z = axis(x) - cos(a) * (r + offset - 1.7 * pow(cos(a), 10));
-        const y = top(x) - 1 + sin(a) * (h + 6 + offset + t * 0.13);
+        const radius = width(x) + 0.8;
+        const z = axis(x) - cos(a) * (radius + offset - 1.7 * pow(cos(a), 10));
+        const y = top(x) - 1 + sin(a) * (h + 6 * r + offset + t * 0.13);
         return V(x, y, z);
       }
       function band(start, end, up, flap) {
@@ -326,7 +605,11 @@ export function build(d, maps, showLast = false) {
         function point(t, s, o) {
           if (flap)
             s -= max(0, 1 - (end - s) * 15) * 0.03 * pow(abs(t) / edge, 5);
-          return at(t, s, o + up * Math.min(1, s * 2.15));
+          const edgeGauge = Math.max(
+            0.4,
+            spec.thickness - spec.skive * Math.pow(Math.abs(t) / edge, 6),
+          );
+          return at(t, s, (o * edgeGauge) / 4 + up * Math.min(1, s * 2.15));
         }
         add(
           grid(96, rows.length - 1, (u, v, i, j) => {
@@ -354,7 +637,16 @@ export function build(d, maps, showLast = false) {
             0,
           );
         }
-        if (d.stitch)
+        if (spec.edge === "Bound")
+          for (const side of [-1, 1])
+            pipe(
+              samples(48, (t) =>
+                point(edge * side, start + (end - start) * t, 0),
+              ),
+              spec.thickness * 0.55,
+              5,
+            );
+        if (spec.stitch)
           for (const side of [-1, 1]) {
             const n = Math.round((length * (end - start)) / 3.5);
             for (let i = 0; i < n; i++)
@@ -373,12 +665,25 @@ export function build(d, maps, showLast = false) {
               );
           }
       }
+      if (byId["lining" + i]) {
+        key = "lining" + i;
+        add(
+          grid(64, 12, (s, t) => [
+            at((t - 0.5) * w, s, -spec.thickness / 2 - 0.4),
+            s * 3,
+            t,
+          ]),
+          1,
+        );
+        key = "strap" + i;
+      }
       if (!buckle) {
         band(0, 1, 0, false);
         continue;
       }
       band(0.525, 1, 0, false);
       band(0, 0.824, 4, true);
+      key = null;
       // Solid rounded buckle frame with center bar and prong.
       const center = 0.652,
         rx = w / 2 + 3.5,
@@ -413,6 +718,30 @@ export function build(d, maps, showLast = false) {
       );
       for (const t of [-1, 1]) dot(at(t * (w / 2 - 6), 0.913, 1.15), 2.35, 4);
     }
+  key = null;
   if (thread.length) add(mergeGeometries(thread), 5);
+  // Resize separate pieces about their local center. Keep left/right counterparts paired.
+  for (const m of group.children) {
+    const p = byId[m.userData.component];
+    if (!p || p.id.startsWith("strap")) continue;
+    const sx = p.length / p.baseLength,
+      sw = p.width / p.baseWidth;
+    if (sx === 1 && sw === 1) continue;
+    const g = m.geometry;
+    g.computeBoundingBox();
+    const c = g.boundingBox.getCenter(V());
+    g.translate(-c.x, -c.y, -c.z);
+    const upright = [
+      "quarter",
+      "counter",
+      "quarterLining",
+      "stiffener",
+      "ankle",
+      "post",
+    ].includes(p.id);
+    g.scale(sx, upright ? sw : 1, upright ? 1 : sw);
+    g.translate(c.x, c.y, c.z);
+  }
+  if (d.mirror) group.scale.z = -1;
   return group;
 }

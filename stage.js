@@ -110,7 +110,12 @@ export function stage(canvas, ready, failed) {
     camera.top = (h / 2 + y) * unit;
     camera.bottom = (-h / 2 + y) * unit;
     camera.updateProjectionMatrix();
-    const cy = design.mid * 0.6 + design.heel * 0.5 + design.sole + 11;
+    const cy =
+      design.mid * 0.6 +
+      design.heel * 0.5 +
+      design.sole +
+      (11 * design.length) / 270 +
+      design.heel * 0.17;
     camera.position.set(
       Math.sin(az) * Math.cos(el) * 600,
       cy + Math.sin(el) * 600,
@@ -195,7 +200,7 @@ export function stage(canvas, ready, failed) {
       }
       draw();
     },
-    hit(px, py) {
+    hit(px, py, component = false) {
       const ray = new T.Raycaster(),
         b = canvas.getBoundingClientRect();
       ray.setFromCamera(
@@ -205,7 +210,12 @@ export function stage(canvas, ready, failed) {
         },
         camera,
       );
-      return model && ray.intersectObject(model)[0]?.object.userData.part;
+      return (
+        model &&
+        ray.intersectObject(model)[0]?.object.userData[
+          component ? "component" : "part"
+        ]
+      );
     },
     async file() {
       const { GLTFExporter } =
@@ -235,7 +245,7 @@ export function stage(canvas, ready, failed) {
         exported.set(map, t);
         return t;
       }
-      copy.scale.setScalar(0.001);
+      copy.scale.multiplyScalar(0.001);
       copy.children.forEach((m) => {
         m.material = m.material.clone();
         m.material.bumpMap = null;

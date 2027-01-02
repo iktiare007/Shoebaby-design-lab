@@ -1,0 +1,487 @@
+import { create, materials, styles } from "./design.js";
+
+export const categories = {
+  "Leather sandals": {
+    style: "Double strap",
+    foot: 270,
+    room: 0,
+    width: 104,
+    girth: 245,
+    instep: 72,
+    step: 6,
+    description: "Leather straps, cork and brass",
+  },
+  Sandals: {
+    style: "Slide",
+    foot: 260,
+    room: 0,
+    width: 100,
+    girth: 238,
+    instep: 69,
+    step: 6,
+    description: "Flexible slides and open straps",
+  },
+  "Baby & first-walker": {
+    style: "Closed shoe",
+    foot: 110,
+    room: 11,
+    width: 58,
+    girth: 133,
+    instep: 35,
+    step: 3,
+    description: "Soft uppers · 11 mm growing room",
+  },
+  "Toddler & kids": {
+    style: "Closed shoe",
+    foot: 164,
+    room: 12,
+    width: 74,
+    girth: 174,
+    instep: 48,
+    step: 5,
+    description: "Wide toe · 12 mm growing room",
+  },
+  "Women's": {
+    style: "Closed shoe",
+    foot: 241,
+    room: 8,
+    width: 89,
+    girth: 213,
+    instep: 62,
+    step: 6,
+    description: "Shaped toe and raised heel",
+  },
+};
+export const categoryNames = Object.keys(categories);
+export const allowed = (cat) =>
+  categoryNames.indexOf(cat) < 2 ? styles.slice(0, -1) : styles;
+export const round = (n) => Math.round(n * 10) / 10;
+export const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+export const extras = {
+  category: categoryNames[0],
+  room: 0,
+  girth: 245,
+  instep: 72,
+  spring: 7,
+  step: 6,
+  colorway: "Original",
+  pitch: 1.65,
+  grip: true,
+  mirror: false,
+};
+export const restoreDesign = (d) => ({
+  ...extras,
+  edits: {},
+  ...d,
+  category:
+    d.category || (d.style === "Closed shoe" ? "Women's" : categoryNames[0]),
+});
+export function preset(
+  category = categoryNames[0],
+  style = categories[category].style,
+) {
+  const p = categories[category],
+    index = categoryNames.indexOf(category);
+  const d = {
+    ...extras,
+    ...create(style),
+    edits: {},
+    category,
+    room: p.room,
+    girth: p.girth,
+    instep: p.instep,
+    length: p.foot + p.room,
+    width: p.width,
+    step: p.step,
+  };
+  const r = d.length / 270;
+  d.straps = d.straps.map((s) => s.map((n) => round(n * r)));
+  d.mid = round(d.mid * r);
+  d.sole = Math.max(4, round(d.sole * r));
+  d.heel = round(d.heel * r);
+  d.spring = round(7 * r);
+  d.arch = round(4 * r);
+  if (index === 4) {
+    d.heel = 36;
+    d.mid = style === "Platform" ? 26 : 8;
+    d.pitch = 2.2;
+    d.last = "Narrow";
+    d.finishes[0].color = "#8C3546";
+  }
+  if (index === 1 || index === 2 || index === 3) {
+    d.hardware = "None";
+    d.last = index === 1 ? "Classic" : "Wide toe";
+    d.finishes[0] = {
+      ...d.finishes[0],
+      type: style === "Closed shoe" ? 2 : 4,
+      color: ["", "", "#D88774", "#375789"][index] || "#427977",
+    };
+    d.finishes[1] = { ...d.finishes[1], type: 4, color: "#F0DEBC" };
+    d.finishes[2] = { ...d.finishes[2], type: 4, color: "#EFE4D0" };
+    d.finishes[3].color = "#B5835B";
+  }
+  return d;
+}
+export function changeStyle(d, style) {
+  const s = preset(d.category, style);
+  return {
+    style,
+    mid: s.mid,
+    straps: s.straps.map((a) => a.map((v) => round((v * d.length) / s.length))),
+    edits: {},
+    ...(d.category === categoryNames[2] ? { finishes: s.finishes } : {}),
+  };
+}
+export function grade(d, n) {
+  const length = round(d.length + n * d.step),
+    r = length / d.length;
+  const adjust = (v) => round(v * r);
+  const edits = Object.fromEntries(
+    Object.entries(d.edits).map(([key, edit]) => [
+      key,
+      {
+        ...edit,
+        ...(edit.length ? { length: adjust(edit.length) } : {}),
+        ...(edit.width ? { width: adjust(edit.width) } : {}),
+      },
+    ]),
+  );
+  return {
+    ...d,
+    length,
+    width: adjust(d.width),
+    girth: adjust(d.girth),
+    instep: adjust(d.instep),
+    straps: d.straps.map((s) => s.map(adjust)),
+    edits,
+  };
+}
+export function halfWidth(d, x) {
+  const t = x / (d.length / 2);
+  const w =
+    0.81 +
+    0.19 * Math.exp(-((t + 0.46) ** 2) / 0.166) -
+    0.113 * Math.exp(-((t - 0.31) ** 2) / 0.073);
+  return (
+    (d.width / 2) *
+    w *
+    Math.sqrt(Math.max(0, 1 - Math.abs(t) ** 4.2)) *
+    (1 +
+      (d.last === "Wide toe" ? 0.1 : d.last === "Narrow" ? -0.09 : 0) *
+        Math.max(0, -t * 1.45))
+  );
+}
+export const centerline = (d, x) =>
+  ((5 * d.length) / 270) * Math.sin((x * 6) / d.length);
+export const rates = [52, 41, 17, 21, 14, 25];
+export const thickness = [4, 2, 1.4, 2.2, 3, 5];
+export const stretch = [3, 4, 2, 9, 6, 0];
+export function fabric(type) {
+  return {
+    type,
+    thickness: thickness[type],
+    stretch: stretch[type],
+    rate: rates[type],
+    rough: [45, 85, 77, 74, 66, 84][type],
+  };
+}
+const zones = ["Upper", "Lining & footbed", "Reinforcements", "Sole unit"];
+export function library(d, all = false) {
+  const out = [],
+    closed = d.style === "Closed shoe",
+    flip = d.style === "Flip-flop";
+  const L = d.length,
+    W = d.width,
+    H = d.instep,
+    r = L / 270;
+  function add(
+    id,
+    name,
+    zone,
+    slot,
+    length,
+    width,
+    shape = "round",
+    count = 1,
+    optional = false,
+    off = false,
+  ) {
+    const custom = d.edits?.[id] || {};
+    const base = d.finishes[slot];
+    const type = custom.type ?? base.type;
+    const gauge = {
+      outsole: d.sole,
+      midsole: d.mid,
+      footbed: 5 * r,
+      heel: d.heel,
+    }[id];
+    const part = {
+      id,
+      name,
+      zone: zones[zone],
+      slot,
+      shape,
+      count,
+      optional,
+      enabled: !off,
+      mode: "Template",
+      template: "Standard",
+      edge: "Painted",
+      seam: zone === 0 ? 3 : 0,
+      skive: 0,
+      stitch: d.stitch && zone === 0,
+      ...fabric(type),
+      ...base,
+      ...custom,
+      baseLength: round(length),
+      baseWidth: round(width),
+    };
+    part.length = custom.length ?? part.baseLength;
+    part.width = custom.width ?? part.baseWidth;
+    if (gauge != null) part.thickness = custom.thickness ?? round(gauge);
+    if (all || part.enabled) out.push(part);
+  }
+  if (closed) {
+    add("vamp", "Vamp", 0, 0, 0.49 * L, d.girth * 0.57, "vamp");
+    add("quarter", "Quarter", 0, 0, 0.57 * L, H * 0.87, "quarter", 2);
+    add("counter", "Counter", 0, 0, W * 1.36, H * 0.68, "quarter", 1, true);
+    add("tongue", "Tongue", 0, 0, L * 0.36, W * 0.48, "round", 1, true);
+    add("collar", "Collar", 0, 1, L * 0.86, 12 * r, "round", 1, true);
+    add("facer", "Facer", 0, 0, L * 0.27, 16 * r, "round", 2, true);
+    add(
+      "saddle",
+      "Saddle",
+      0,
+      0,
+      d.girth * 0.62,
+      33 * r,
+      "round",
+      1,
+      true,
+      true,
+    );
+  } else {
+    d.straps.forEach(([x, w, h], i) => {
+      const len = flip
+        ? Math.hypot(L * 0.34 + x + 28 * r, W * 0.46, h)
+        : (Math.PI / 2) * (halfWidth(d, x) + h + 6 * r);
+      add(
+        "strap" + i,
+        flip ? "Thong strap" : "Strap " + (i + 1),
+        0,
+        0,
+        len,
+        w,
+        "round",
+        flip ? 2 : 1,
+      );
+    });
+    if (flip) add("post", "Toe post", 0, 0, 24 * r, 8 * r);
+    if (["Strappy", "Platform", "Double strap"].includes(d.style))
+      add(
+        "ankle",
+        "Ankle band",
+        0,
+        0,
+        W * 2.55,
+        17 * r,
+        "round",
+        1,
+        true,
+        d.style !== "Strappy",
+      );
+  }
+  add("footbed", "Insole", 1, 1, L, W, "sole");
+  add("sock", "Sock liner", 1, 1, L * 0.95, W * 0.95, "sole", 1, true, !closed);
+  add("insock", "Insock", 1, 0, L * 0.93, W * 0.93, "sole", 1, true, true);
+  if (closed) {
+    add(
+      "vampLining",
+      "Vamp lining",
+      1,
+      1,
+      L * 0.49,
+      d.girth * 0.55,
+      "vamp",
+      1,
+      true,
+    );
+    add(
+      "quarterLining",
+      "Quarter lining",
+      1,
+      1,
+      L * 0.56,
+      H * 0.82,
+      "quarter",
+      2,
+      true,
+    );
+    add("puff", "Toe puff", 2, 2, L * 0.23, W, "vamp", 1, true);
+    add(
+      "stiffener",
+      "Heel counter stiffener",
+      2,
+      2,
+      W * 1.22,
+      H * 0.58,
+      "quarter",
+      1,
+      true,
+    );
+  } else if (!flip)
+    d.straps.forEach(([x, w, h], i) =>
+      add(
+        "lining" + i,
+        "Strap " + (i + 1) + " lining",
+        1,
+        1,
+        (Math.PI / 2) * (halfWidth(d, x) + h + 6 * r),
+        w,
+        "round",
+        1,
+        true,
+        true,
+      ),
+    );
+  if (closed || d.heel > 12)
+    add(
+      "shank",
+      "Shank",
+      2,
+      3,
+      0.48 * L,
+      0.32 * W,
+      "round",
+      1,
+      true,
+      d.heel <= 12,
+    );
+  add("midsole", "Midsole", 3, 2, L, W, "sole");
+  add("outsole", "Outsole", 3, 3, L, W, "sole");
+  if (d.heel > 0) {
+    add("heel", "Heel", 3, 2, L * 0.28, W * 0.8, "heel");
+    add(
+      "lift",
+      "Heel lift",
+      3,
+      3,
+      L * 0.27,
+      W * 0.78,
+      "heel",
+      1,
+      true,
+      d.heel < 12,
+    );
+    add(
+      "topPiece",
+      "Top piece",
+      3,
+      3,
+      L * 0.26,
+      W * 0.76,
+      "heel",
+      1,
+      true,
+      d.heel < 12,
+    );
+  }
+  add("welt", "Welt", 3, 0, L * 2 + W, 8 * r, "round", 1, true, true);
+  add(
+    "filling",
+    "Bottom filling",
+    3,
+    2,
+    L * 0.9,
+    W * 0.88,
+    "sole",
+    1,
+    true,
+    true,
+  );
+  return out;
+}
+export function setEdit(d, id, change) {
+  return { edits: { ...d.edits, [id]: { ...d.edits[id], ...change } } };
+}
+export function sizePart(d, p, changes) {
+  const patch = setEdit(d, p.id, changes);
+  if (p.id.startsWith("strap")) {
+    const i = +p.id.slice(5);
+    patch.straps = d.straps.map(([x, w, h], j) => {
+      if (j !== i) return [x, w, h];
+      if (changes.length != null) {
+        const r = d.length / 270;
+        h =
+          d.style === "Flip-flop"
+            ? Math.sqrt(
+                Math.max(
+                  0,
+                  changes.length ** 2 -
+                    (d.length * 0.34 + x + 28 * r) ** 2 -
+                    (d.width * 0.46) ** 2,
+                ),
+              )
+            : (2 * changes.length) / Math.PI - halfWidth(d, x) - 6 * r;
+        h = round(clamp(h, 8 * r, 115 * r));
+      }
+      return [x, changes.width ?? w, h];
+    });
+    delete patch.edits[p.id].width;
+    delete patch.edits[p.id].length;
+  }
+  for (const [id, k] of [
+    ["outsole", "sole"],
+    ["midsole", "mid"],
+    ["heel", "heel"],
+  ])
+    if (p.id === id && changes.thickness != null) {
+      patch[k] = changes.thickness;
+      delete patch.edits[p.id].thickness;
+    }
+  return patch;
+}
+export function checks(d) {
+  const warnings = [],
+    list = library(d);
+  const sole = list.find((p) => p.id === "outsole");
+  if (d.style !== "Closed shoe" && d.style !== "Flip-flop")
+    d.straps.forEach(([x, w, h], i) => {
+      if (
+        Math.abs(x) + w / 2 + 2 >= sole.length / 2 ||
+        Math.abs(d.width - sole.width) > 4
+      )
+        warnings.push(
+          "Strap " +
+            (i + 1) +
+            " misses the sole edge. Center it or resize the outsole.",
+        );
+      if (h > d.instep * 1.35)
+        warnings.push("Strap " + (i + 1) + " sits high above the instep.");
+      if (d.straps.some(([y, v], j) => j < i && Math.abs(x - y) < (w + v) / 2))
+        warnings.push("Strap " + (i + 1) + " overlaps another strap.");
+    });
+  if (
+    list.some(
+      (p) =>
+        ["midsole", "footbed", "outsole"].includes(p.id) &&
+        (Math.abs(p.width - d.width) > 2 || Math.abs(p.length - d.length) > 2),
+    )
+  )
+    warnings.push("Sole layers and last differ by over 2 mm.");
+  if (d.girth < 2 * d.width)
+    warnings.push("Ball girth is too small for this width.");
+  if (d.category === categoryNames[2] && (d.room < 10 || d.room > 12))
+    warnings.push("Review baby growing room (default range 10–12 mm).");
+  if (d.category === categoryNames[3] && (d.room < 10 || d.room > 15))
+    warnings.push("Review child growing room (default range 10–15 mm).");
+  if (
+    d.category === categoryNames[2] &&
+    d.style !== "Closed shoe" &&
+    list.some((p) => (p.slot === 0 || p.id === "footbed") && p.type !== 4)
+  )
+    warnings.push("Confirm a waterproof upper and non-absorbent insole.");
+  if (list.some((p) => p.skive >= p.thickness))
+    warnings.push("Skiving must leave material at the edge.");
+  return warnings;
+}

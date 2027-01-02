@@ -1,3 +1,23 @@
+import { Categories, PartsPanel, Review, Sheet } from "./PartsEditor";
+import {
+  allowed,
+  categoryNames,
+  categories,
+  checks,
+  preset,
+  restoreDesign,
+  library,
+} from "./workshop";
+import { dxf, bill, total } from "./patterns";
+import {
+  Component,
+  Scissors,
+  FileText,
+  BadgeCheck,
+  TriangleAlert,
+  LayoutGrid,
+} from "lucide-react";
+
 import React, { useState, useRef, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -32,8 +52,9 @@ import {
 } from "lucide-react";
 import "@fontsource-variable/inter";
 import "./style.css";
+import "./workshop.css";
 import { Panel, Btn, Select } from "./controls";
-import { create, styles, parts } from "./design";
+import { styles, parts } from "./design";
 import { stage, views } from "./stage";
 
 function Upper() {
@@ -52,6 +73,7 @@ function Upper() {
 }
 const tabs = {
   Sketch: PencilLine,
+  Parts: Component,
   Last: Footprints,
   Upper,
   Sole: Layers,
@@ -60,9 +82,13 @@ const tabs = {
 const storeKey = "shoebaby.projects.1";
 function restore() {
   try {
-    return JSON.parse(localStorage.getItem(storeKey)) || [create()];
+    return (
+      JSON.parse(localStorage.getItem(storeKey))?.map(restoreDesign) || [
+        preset(),
+      ]
+    );
   } catch {
-    return [create()];
+    return [preset()];
   }
 }
 function draw(canvas, lines) {
@@ -112,6 +138,7 @@ function App() {
     opacity: 36,
     erase: false,
   });
+  const [colorway, setColorway] = useState(d.colorway);
   const [title, setTitle] = useState(""),
     [style, setStyle] = useState(styles[0]),
     [error, setError] = useState("");
@@ -123,6 +150,15 @@ function App() {
     drag = useRef(),
     stroke = useRef(),
     prev = useRef({});
+  const [category, choose] = useState(d.category),
+    [selectedId, pick] = useState("strap0"),
+    [flat, setFlat] = useState(true);
+  const id = library(d, true).some((q) => q.id === selectedId)
+    ? selectedId
+    : library(d)[0].id;
+  const sheet = tab === "Parts" && flat;
+  const warnings = checks(d);
+  const cost = React.useMemo(() => total(bill(d)), [d]);
   const [ready, setReady] = useState(false);
   const sketch = tab === "Sketch";
   function update(change) {
@@ -130,6 +166,8 @@ function App() {
       now = Date.now();
     if (
       field === "lines" ||
+      field === "category" ||
+      field === "name" ||
       prev.current.field !== field ||
       now - prev.current.time > 350
     ) {
@@ -170,6 +208,15 @@ function App() {
     api.current?.update(d, tab === "Last");
   }, [
     d.style,
+    d.edits,
+    d.girth,
+    d.spring,
+    d.instep,
+    d.pitch,
+    d.laces,
+    d.hooks,
+    d.mirror,
+    d.grip,
     d.straps,
     d.finishes,
     d.mid,
@@ -223,6 +270,7 @@ function App() {
   }
   function select(t) {
     if (t === "Sketch" || sketch) reset();
+
     setTab(t);
     open(true);
     setMenu(false);
@@ -236,13 +284,17 @@ function App() {
     setModal("");
     reset();
     setPart(0);
+    pick(library(list[0])[0].id);
+    setFlat(true);
     setTab("Materials");
     open(false);
   }
   function show(name) {
     setModal(name);
+    setColorway(name === "New project" ? "Original" : d.colorway);
     setTitle(name === "New project" ? "" : d.name);
-    setStyle(styles[0]);
+    choose(d.category);
+    setStyle(categories[d.category].style);
     setMenu(false);
   }
   function adjust(n) {
@@ -296,6 +348,13 @@ function App() {
       stroke.current = null;
     }
     if (a?.pointer !== e.pointerId) return;
+    if (a.move < 4 && tab === "Parts") {
+      const hit = api.current?.hit(e.clientX, e.clientY, true);
+      if (hit) {
+        pick(hit);
+        open(true);
+      }
+    }
     if (a.move < 4 && tab === "Materials") {
       const p = api.current?.hit(e.clientX, e.clientY);
       if (p != null && p < parts.length) {
@@ -309,7 +368,10 @@ function App() {
     setBusy(true);
     try {
       let blob;
-      if (ext === "png") {
+      if (ext === "pdf") blob = (await import("./tech")).techPack(d);
+      else if (ext === "dxf")
+        blob = new Blob([dxf(d)], { type: "application/dxf" });
+      else if (ext === "png") {
         const c = document.createElement("canvas"),
           source = canvas.current;
         c.width = source.width;
@@ -414,12 +476,12 @@ function App() {
       <article
         className={grid ? "grid" : ""}
         onWheel={(e) => {
-          if (!sketch) adjust(e.deltaY > 0 ? -5 : 5);
+          if (!sketch && !sheet) adjust(e.deltaY > 0 ? -5 : 5);
         }}
         onContextMenu={(e) => e.preventDefault()}
       >
         {!ready &&
-          (JSON.stringify(d) === JSON.stringify(create()) ? (
+          (JSON.stringify(d) === JSON.stringify(preset()) ? (
             <img
               className="poster"
               src="/initial.webp"
@@ -437,33 +499,49 @@ function App() {
           }}
         />
         {sketch && <canvas className="ink" ref={ink} {...pointer} />}
+        {sheet && <Sheet d={d} id={id} show={show} open={() => open(true)} />}
         <div className="top">
-          {!sketch ? (
-            <div className="dropdown">
-              <Btn icon={Box} className="float" onClick={() => setMenu(!menu)}>
-                {view}
-                <ChevronDown size={15} />
-              </Btn>
-              {menu && (
-                <div className="menu float">
-                  {Object.keys(views).map((v) => (
-                    <Btn key={v} onClick={() => changeView(v)}>
-                      {v}
-                      {view === v && <Check size={15} />}
-                    </Btn>
-                  ))}
-                </div>
-              )}
-            </div>
-          ) : (
+          <div className="flex viewgroup">
             <Btn
-              className="float"
-              icon={sk.erase ? Trash2 : PencilLine}
-              onClick={() => open(true)}
+              className="float preset"
+              title="Category presets"
+              onClick={() => show("Category presets")}
+              icon={LayoutGrid}
             >
-              {sk.erase ? "Eraser" : "Sketch"}
+              {d.category}
+              <ChevronDown />
             </Btn>
-          )}
+            {sheet ? null : !sketch ? (
+              <div className="dropdown">
+                <Btn
+                  icon={Box}
+                  className="float"
+                  onClick={() => setMenu(!menu)}
+                >
+                  {view}
+                  <ChevronDown size={15} />
+                </Btn>
+                {menu && (
+                  <div className="menu float">
+                    {Object.keys(views).map((v) => (
+                      <Btn key={v} onClick={() => changeView(v)}>
+                        {v}
+                        {view === v && <Check size={15} />}
+                      </Btn>
+                    ))}
+                  </div>
+                )}
+              </div>
+            ) : (
+              <Btn
+                className="float"
+                icon={sk.erase ? Trash2 : PencilLine}
+                onClick={() => open(true)}
+              >
+                {sk.erase ? "Eraser" : "Sketch"}
+              </Btn>
+            )}
+          </div>
           <div className="flex">
             <Btn
               title="Toggle grid"
@@ -480,7 +558,22 @@ function App() {
             />
           </div>
         </div>
-        {!sketch && (
+        {!sketch && !sheet && (
+          <>
+            {" "}
+            <Btn
+              title="Design review"
+              className={"float reviewBtn " + (warnings.length ? "issue" : "")}
+              icon={warnings.length ? TriangleAlert : BadgeCheck}
+              onClick={() => show("Design review")}
+            >
+              {warnings.length
+                ? warnings.length + " to review"
+                : "$" + cost.toFixed(2)}
+            </Btn>
+          </>
+        )}
+        {!sketch && !sheet && (
           <>
             <div className="axes">
               <svg viewBox="-10 -10 100 100" fill="currentColor">
@@ -534,15 +627,22 @@ function App() {
         )}
       </article>
       <div className={"panel " + (panel ? "open" : "")}>
-        <Panel
-          {...{ tab, d, part, setPart, sk, setSk, update }}
-          close={() => open(false)}
-        />
+        {tab === "Parts" ? (
+          <PartsPanel
+            {...{ d, update, id, pick, flat, setFlat, show }}
+            close={() => open(false)}
+          />
+        ) : (
+          <Panel
+            {...{ tab, d, part, setPart, sk, setSk, update }}
+            close={() => open(false)}
+          />
+        )}
       </div>
       {modal && (
         <div className="shade" onClick={() => !busy && setModal("")}>
           <div
-            className="dialog"
+            className={"dialog " + (modal === "Design review" ? "big" : "")}
             role="dialog"
             aria-label={modal}
             onClick={(e) => e.stopPropagation()}
@@ -556,7 +656,38 @@ function App() {
                 disabled={busy}
               />
             </div>
-            {modal === "Export" ? (
+            {modal === "Category presets" ? (
+              <Categories
+                d={d}
+                choose={(cat) => {
+                  const data = preset(cat);
+                  update({
+                    ...data,
+                    name:
+                      d.name === "Terra Sandal"
+                        ? [
+                            "Terra Sandal",
+                            "Coast Slide",
+                            "Petal Walker",
+                            "Junior Lace",
+                            "Aster Wedge",
+                          ][categoryNames.indexOf(cat)]
+                        : d.name,
+                    lines: d.lines,
+                    run: false,
+                    laces: true,
+                    hooks: false,
+                  });
+                  setModal("");
+                  pick(library(data)[0].id);
+                  document.querySelector(".panel").scrollTop = 0;
+                  setPart(0);
+                  reset();
+                }}
+              />
+            ) : modal === "Design review" ? (
+              <Review d={d} download={() => exportFile("pdf")} />
+            ) : modal === "Export" ? (
               <>
                 <p>
                   {busy
@@ -566,6 +697,8 @@ function App() {
                       (sketch ? "Sketch" : tab === "Last" ? "Last" : "Design")}
                 </p>
                 {[
+                  [FileText, "Tech pack · PDF", "pdf"],
+                  [Scissors, "1:1 patterns · DXF", "dxf"],
                   [FileImage, "PNG image", "png"],
                   [Box, "GLB model", "glb"],
                   [FileJson, "Design data", "json"],
@@ -574,12 +707,18 @@ function App() {
                     key={ext}
                     icon={Icon}
                     className="wide border"
-                    disabled={busy || (!ready && ext !== "json")}
+                    disabled={busy || (!ready && ["png", "glb"].includes(ext))}
                     onClick={() => exportFile(ext)}
                   >
                     {name}
                   </Btn>
                 ))}
+                <p>
+                  PDF and DXF include{" "}
+                  {d.run ? "three graded sizes" : "the current size"} in mm.
+                  Print at actual size and verify draft patterns before cutting.
+                  PNG and GLB use the 3D view.
+                </p>
                 {sketch && (
                   <p>
                     Sketch marks are included in the PNG and design data only.
@@ -593,9 +732,11 @@ function App() {
                   to view to reset the camera.
                 </p>
                 <p>
-                  Choose a template in Upper. Adjust the footbed in Last and
-                  build the heel in Sole. In Materials, click a part of the
-                  model to recolor it.
+                  Choose a category above the model. Use Parts to customize
+                  pieces, compare 2D and 3D, and review costs. Select a style
+                  template in Upper. Adjust the footbed in Last and build the
+                  heel in Sole. In Materials, click a part of the model to
+                  recolor it.
                 </p>
                 <p>
                   Sketch is a 2D layer over the perspective view. Use Ctrl or ⌘
@@ -647,11 +788,18 @@ function App() {
                     e.preventDefault();
                     if (!title.trim()) return;
                     if (modal === "Project") {
-                      update({ name: title.trim() });
+                      update({
+                        name: title.trim(),
+                        colorway: colorway.trim() || "Original",
+                      });
                       setModal("");
                     } else
                       start([
-                        { ...create(style), name: title.trim() },
+                        {
+                          ...preset(category, style),
+                          name: title.trim(),
+                          colorway: colorway.trim() || "Original",
+                        },
                         ...projects,
                       ]);
                   }}
@@ -665,20 +813,39 @@ function App() {
                     onChange={(e) => setTitle(e.target.value)}
                     placeholder="Untitled design"
                   />
+                  <strong>Colorway</strong>
+                  <input
+                    aria-label="Colorway"
+                    value={colorway}
+                    maxLength={24}
+                    onChange={(e) => setColorway(e.target.value)}
+                    placeholder="Original"
+                  />
                   {modal === "New project" && (
-                    <Select
-                      label="Style template"
-                      value={style}
-                      options={styles}
-                      onChange={setStyle}
-                    />
+                    <>
+                      <Select
+                        label="Category"
+                        options={categoryNames}
+                        value={category}
+                        onChange={(v) => {
+                          choose(v);
+                          setStyle(categories[v].style);
+                        }}
+                      />
+                      <Select
+                        label="Style template"
+                        value={style}
+                        options={allowed(category)}
+                        onChange={setStyle}
+                      />
+                    </>
                   )}
                   <Btn
                     className="primary wide"
                     icon={Save}
                     disabled={!title.trim()}
                   >
-                    {modal === "Project" ? "Save name" : "Create project"}
+                    {modal === "Project" ? "Save details" : "Create project"}
                   </Btn>
                 </form>
                 {modal === "Project" && (

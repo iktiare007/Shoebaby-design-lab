@@ -1,3 +1,5 @@
+import { LastFields, Field } from "./PartsEditor";
+import { allowed, preset, changeStyle as switchStyle, round } from "./workshop";
 import React from "react";
 import {
   Check,
@@ -11,7 +13,7 @@ import {
   Pipette,
   X,
 } from "lucide-react";
-import { create, materials, parts, swatches, lasts, styles } from "./design";
+import { materials, parts, swatches, lasts } from "./design";
 
 export function Btn({
   icon: Icon,
@@ -139,6 +141,7 @@ function Palette({ color, set }) {
   );
 }
 export function Panel({ tab, d, update, part, setPart, sk, setSk, close }) {
+  if (d.style === "Flip-flop" && part >= 4) part = 0;
   const f = d.finishes[part],
     setF = (change) =>
       update({
@@ -153,11 +156,12 @@ export function Panel({ tab, d, update, part, setPart, sk, setSk, close }) {
       set={(v) => update({ [key]: v })}
     />
   );
-  const defaults = create(d.style);
+  const defaults = preset(d.category, d.style);
   const changeStyle = (style) => {
-    const s = create(style);
-    update({ style, straps: s.straps, mid: s.mid });
+    update(switchStyle(d, style));
   };
+  const closed = d.style === "Closed shoe",
+    r = d.length / 270;
   const flip = d.style === "Flip-flop";
   return (
     <aside>
@@ -177,12 +181,19 @@ export function Panel({ tab, d, update, part, setPart, sk, setSk, close }) {
           <section>
             <Select
               label="Apply to"
-              value={parts[part]}
-              options={parts}
+              value={closed && part === 0 ? "Upper shell" : parts[part]}
+              options={parts
+                .map((name, i) => (closed && i === 0 ? "Upper shell" : name))
+                .filter((_, i) => !flip || i < 4)}
               icon={<Layers2 size={17} />}
-              onChange={(name) => setPart(parts.indexOf(name))}
+              onChange={(name) =>
+                setPart(name === "Upper shell" ? 0 : parts.indexOf(name))
+              }
             />
           </section>
+          {Object.values(d.edits).some((e) => e.type != null || e.color) && (
+            <p>Individual materials in Parts override these group settings.</p>
+          )}
           {part < 4 && (
             <section>
               <strong>Material library</strong>
@@ -239,56 +250,39 @@ export function Panel({ tab, d, update, part, setPart, sk, setSk, close }) {
               onChange={(last) =>
                 update({
                   last,
-                  width: { Classic: 104, Narrow: 92, "Wide toe": 110 }[last],
+                  width: round(
+                    { Classic: 104, Narrow: 92, "Wide toe": 110 }[last] * r,
+                  ),
                 })
               }
             />
           </section>
-          <section>
-            <strong>Dimensions</strong>
-            {control("Length", "length", 235, 310)}
-            {control("Width", "width", 85, 120)}
-            {control("Arch support", "arch", 0, 14)}
-          </section>
-          <section>
-            <p>
-              This form sets the outline of your footbed. Switch to Upper to see
-              the fitted straps.
-            </p>
-          </section>
+          <LastFields d={d} update={update} />
         </>
       ) : tab === "Upper" ? (
         <>
           <section>
             <Select
               label="Style template"
-              options={styles}
+              options={allowed(d.category)}
               value={d.style}
               onChange={changeStyle}
             />
           </section>
-          {!flip && (
+          {closed ? (
             <section>
               <Select
-                label="Buckle"
-                value={d.hardware}
-                options={["Gold", "Silver", "Bronze", "None"]}
-                onChange={(hardware) =>
-                  update({
-                    hardware,
-                    finishes: d.finishes.map((v, i) =>
-                      i !== 4 || hardware === "None"
-                        ? v
-                        : {
-                            ...v,
-                            color: {
-                              Gold: "#CB954F",
-                              Silver: "#D1CFCA",
-                              Bronze: "#975834",
-                            }[hardware],
-                          },
-                    ),
-                  })
+                label="Lacing"
+                value={
+                  d.laces === false
+                    ? "None"
+                    : d.hooks
+                      ? "Lace hooks"
+                      : "Eyelets"
+                }
+                options={["Eyelets", "Lace hooks", "None"]}
+                onChange={(v) =>
+                  update({ laces: v !== "None", hooks: v === "Lace hooks" })
                 }
               />
               <label className="check">
@@ -297,53 +291,114 @@ export function Panel({ tab, d, update, part, setPart, sk, setSk, close }) {
                   checked={d.stitch}
                   onChange={() => update({ stitch: !d.stitch })}
                 />
-                Edge stitching
+                Upper stitching
               </label>
+              <p>
+                Use Parts to edit the vamp, quarter, tongue, lining and
+                reinforcements.
+              </p>
             </section>
-          )}
-          {d.straps.map((s, i) => (
-            <section key={i}>
-              <div className="row">
-                <strong>{flip ? "Thong strap" : "Strap " + (i + 1)}</strong>
-                {d.straps.length > 1 && (
-                  <Btn
-                    title="Remove strap"
-                    icon={Trash2}
-                    onClick={() =>
-                      update({ straps: d.straps.filter((_, k) => k !== i) })
+          ) : (
+            <>
+              {!flip && (
+                <section>
+                  <Select
+                    label="Buckle"
+                    value={d.hardware}
+                    options={["Gold", "Silver", "Bronze", "None"]}
+                    onChange={(hardware) =>
+                      update({
+                        hardware,
+                        finishes: d.finishes.map((v, i) =>
+                          i !== 4 || hardware === "None"
+                            ? v
+                            : {
+                                ...v,
+                                color: {
+                                  Gold: "#CB954F",
+                                  Silver: "#D1CFCA",
+                                  Bronze: "#975834",
+                                }[hardware],
+                              },
+                        ),
+                      })
                     }
                   />
-                )}
-              </div>
-              {["Position", "Width", "Height"].map((name, k) => (
-                <Range
-                  key={k}
-                  name={name}
-                  min={[flip ? -10 : -78, 14, 30][k]}
-                  max={[flip ? 42 : 70, flip ? 28 : 78, 82][k]}
-                  value={s[k]}
-                  set={(v) =>
-                    update({
-                      straps: d.straps.map((item, j) =>
-                        i === j ? s.map((a, l) => (k === l ? v : a)) : item,
-                      ),
-                    })
-                  }
-                />
+                  <label className="check">
+                    <input
+                      type="checkbox"
+                      checked={d.stitch}
+                      onChange={() => update({ stitch: !d.stitch })}
+                    />
+                    Edge stitching
+                  </label>
+                </section>
+              )}
+              {d.straps.map((s, i) => (
+                <section key={i}>
+                  <div className="row">
+                    <strong>{flip ? "Thong strap" : "Strap " + (i + 1)}</strong>
+                    {d.straps.length > 1 && (
+                      <Btn
+                        title="Remove strap"
+                        icon={Trash2}
+                        onClick={() =>
+                          update({
+                            straps: d.straps.filter((_, k) => k !== i),
+                            edits: Object.fromEntries(
+                              Object.entries(d.edits).flatMap(([id, v]) => {
+                                const m = id.match(/^(strap|lining)(\d+)$/);
+                                if (!m || +m[2] < i) return [[id, v]];
+                                return +m[2] === i
+                                  ? []
+                                  : [[m[1] + (+m[2] - 1), v]];
+                              }),
+                            ),
+                          })
+                        }
+                      />
+                    )}
+                  </div>
+                  {["Position", "Width", "Height"].map((name, k) => (
+                    <Range
+                      key={k}
+                      name={name}
+                      min={Math.round([flip ? -10 : -78, 12, 14][k] * r)}
+                      max={Math.round(
+                        [flip ? 42 : 70, flip ? 28 : 78, 115][k] * r,
+                      )}
+                      value={s[k]}
+                      set={(v) =>
+                        update({
+                          straps: d.straps.map((item, j) =>
+                            i === j ? s.map((a, l) => (k === l ? v : a)) : item,
+                          ),
+                        })
+                      }
+                    />
+                  ))}
+                </section>
               ))}
-            </section>
-          ))}
-          {!flip && d.straps.length < 5 && (
-            <section>
-              <Btn
-                className="border wide"
-                icon={Plus}
-                onClick={() => update({ straps: [...d.straps, [60, 22, 52]] })}
-              >
-                Add strap
-              </Btn>
-            </section>
-          )}
+              {!flip && d.straps.length < 5 && (
+                <section>
+                  <Btn
+                    className="border wide"
+                    icon={Plus}
+                    onClick={() =>
+                      update({
+                        straps: [
+                          ...d.straps,
+                          [60, 22, 52].map((v) => round(v * r)),
+                        ],
+                      })
+                    }
+                  >
+                    Add strap
+                  </Btn>
+                </section>
+              )}
+            </>
+          )}{" "}
         </>
       ) : tab === "Sole" ? (
         <>
@@ -370,7 +425,23 @@ export function Panel({ tab, d, update, part, setPart, sk, setSk, close }) {
             <strong>Thickness</strong>
             {control("Outsole", "sole", 4, 18)}
             {control("Midsole", "mid", 5, 40)}
-            {control("Heel lift", "heel", 0, 42)}
+            {control("Heel lift", "heel", 0, 70)}
+            <Field
+              label="Pitch exponent"
+              value={d.pitch}
+              set={(pitch) => update({ pitch })}
+              min={1}
+              max={4}
+              unit="×"
+            />
+            <label className="check">
+              <input
+                type="checkbox"
+                checked={d.grip}
+                onChange={() => update({ grip: !d.grip })}
+              />
+              Grip tread
+            </label>
           </section>
         </>
       ) : (
@@ -378,7 +449,7 @@ export function Panel({ tab, d, update, part, setPart, sk, setSk, close }) {
           <section>
             <Select
               label="Sketch template"
-              options={styles}
+              options={allowed(d.category)}
               value={d.style}
               onChange={changeStyle}
             />
