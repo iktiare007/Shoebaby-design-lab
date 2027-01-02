@@ -1,0 +1,717 @@
+import React, { useState, useRef, useEffect } from "react";
+import { createRoot } from "react-dom/client";
+import {
+  PencilLine,
+  Footprints,
+  Layers,
+  SwatchBook,
+  Undo2,
+  Redo2,
+  Download,
+  ChevronDown,
+  CloudCheck,
+  Box,
+  Grid2x2,
+  Maximize,
+  Minimize,
+  Orbit,
+  Hand,
+  Minus,
+  Plus,
+  Scan,
+  CircleHelp,
+  FolderOpen,
+  X,
+  Check,
+  FileImage,
+  Copy,
+  Trash2,
+  Save,
+  FileJson,
+  RotateCcw,
+} from "lucide-react";
+import "@fontsource-variable/inter";
+import "./style.css";
+import { Panel, Btn, Select } from "./controls";
+import { create, styles, parts } from "./design";
+import { stage, views } from "./stage";
+
+function Upper() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.7"
+      strokeLinejoin="round"
+      strokeLinecap="round"
+    >
+      <path d="M3 8c0-1 1-1 2 0 2 3 5 3 7-2l5 6 4 2q1 1 1 4H2zM2 15l19 1M11 10l3-2m-1 4 3-2" />
+    </svg>
+  );
+}
+const tabs = {
+  Sketch: PencilLine,
+  Last: Footprints,
+  Upper,
+  Sole: Layers,
+  Materials: SwatchBook,
+};
+const storeKey = "shoebaby.projects.1";
+function restore() {
+  try {
+    return JSON.parse(localStorage.getItem(storeKey)) || [create()];
+  } catch {
+    return [create()];
+  }
+}
+function draw(canvas, lines) {
+  const rect = canvas.getBoundingClientRect(),
+    w = (canvas.width = rect.width * 2),
+    h = (canvas.height = rect.height * 2);
+  const ctx = canvas.getContext("2d");
+  ctx.translate(w / 2, h / 2);
+  const s = Math.min(w / 900, h / 684);
+  ctx.scale(s, s);
+  ctx.lineCap = ctx.lineJoin = "round";
+  for (const l of lines) {
+    ctx.globalCompositeOperation = l.erase ? "destination-out" : "source-over";
+    ctx.strokeStyle = l.color;
+    ctx.lineWidth = l.size * (l.erase ? 4 : 1);
+    ctx.beginPath();
+    l.points.forEach(([x, y]) => ctx.lineTo(x, y));
+    ctx.lineTo(...l.points.at(-1));
+    ctx.stroke();
+  }
+}
+function download(blob, name) {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 30000);
+}
+function App() {
+  const [projects, setProjects] = useState(restore),
+    d = projects[0];
+  const [tab, setTab] = useState("Materials"),
+    [part, setPart] = useState(0),
+    [modal, setModal] = useState(""),
+    [menu, setMenu] = useState(false),
+    [panel, open] = useState(false);
+  const [view, setView] = useState("Perspective"),
+    [grid, setGrid] = useState(true),
+    [full, setFull] = useState(false),
+    [pan, setPan] = useState(false),
+    [zoom, setZoom] = useState(100),
+    [saved, setSaved] = useState(true),
+    [busy, setBusy] = useState(false);
+  const [sk, setSk] = useState({
+    color: "#252426",
+    size: 3,
+    opacity: 36,
+    erase: false,
+  });
+  const [title, setTitle] = useState(""),
+    [style, setStyle] = useState(styles[0]),
+    [error, setError] = useState("");
+  const past = useRef([]),
+    future = useRef([]),
+    canvas = useRef(),
+    ink = useRef(),
+    api = useRef(),
+    drag = useRef(),
+    stroke = useRef(),
+    prev = useRef({});
+  const [ready, setReady] = useState(false);
+  const sketch = tab === "Sketch";
+  function update(change) {
+    const field = Object.keys(change)[0],
+      now = Date.now();
+    if (
+      field === "lines" ||
+      prev.current.field !== field ||
+      now - prev.current.time > 350
+    ) {
+      past.current = [...past.current.slice(-49), d];
+    }
+    prev.current = { field, time: now };
+    future.current = [];
+    setProjects([{ ...d, ...change }, ...projects.slice(1)]);
+  }
+  function history(from, to) {
+    if (!from.current.length) return;
+    to.current.push(d);
+    prev.current = {};
+    setProjects([from.current.pop(), ...projects.slice(1)]);
+  }
+  const undo = () => history(past, future),
+    redo = () => history(future, past);
+  useEffect(() => {
+    try {
+      localStorage.setItem(storeKey, JSON.stringify(projects));
+      setSaved(true);
+    } catch {
+      setSaved(false);
+    }
+  }, [projects]);
+  useEffect(() => {
+    try {
+      api.current = stage(
+        canvas.current,
+        () => setReady(true),
+        () => setError("Failed to load material textures. Reload to retry."),
+      );
+    } catch {
+      setError("Enable WebGL 2 in your browser to load the 3D editor.");
+    }
+  }, []);
+  useEffect(() => {
+    api.current?.update(d, tab === "Last");
+  }, [
+    d.style,
+    d.straps,
+    d.finishes,
+    d.mid,
+    d.sole,
+    d.heel,
+    d.last,
+    d.width,
+    d.length,
+    d.arch,
+    d.stitch,
+    d.hardware,
+    tab === "Last",
+  ]);
+  useEffect(() => {
+    api.current?.scale(zoom);
+  }, [zoom]);
+  useEffect(() => {
+    if (!sketch) return;
+    const render = () => draw(ink.current, d.lines);
+    const o = new ResizeObserver(render);
+    o.observe(ink.current);
+    render();
+    return () => o.disconnect();
+  }, [sketch, d.lines]);
+  useEffect(() => {
+    function keys(e) {
+      if (e.key === "Escape") {
+        setModal("");
+        setMenu(false);
+        setFull(false);
+        open(false);
+      }
+      if (modal || /INPUT|SELECT/.test(e.target.tagName)) return;
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "z") {
+        e.preventDefault();
+        e.shiftKey ? redo() : undo();
+      }
+    }
+    window.addEventListener("keydown", keys);
+    return () => window.removeEventListener("keydown", keys);
+  });
+  const changeView = (v) => {
+    api.current?.view(v);
+    setView(v);
+    setMenu(false);
+  };
+  function reset() {
+    changeView("Perspective");
+    setZoom(100);
+    setPan(false);
+  }
+  function select(t) {
+    if (t === "Sketch" || sketch) reset();
+    setTab(t);
+    open(true);
+    setMenu(false);
+    document.querySelector(".panel").scrollTop = 0;
+  }
+  function start(list) {
+    setProjects(list);
+    past.current = [];
+    future.current = [];
+    prev.current = {};
+    setModal("");
+    reset();
+    setPart(0);
+    setTab("Materials");
+    open(false);
+  }
+  function show(name) {
+    setModal(name);
+    setTitle(name === "New project" ? "" : d.name);
+    setStyle(styles[0]);
+    setMenu(false);
+  }
+  function adjust(n) {
+    setZoom((z) => Math.max(40, Math.min(240, z + n)));
+  }
+  function point(e) {
+    const b = ink.current.getBoundingClientRect(),
+      s = Math.min(b.width / 900, b.height / 684);
+    return [
+      (e.clientX - b.left - b.width / 2) / s,
+      (e.clientY - b.top - b.height / 2) / s,
+    ];
+  }
+  function down(e) {
+    if (drag.current || stroke.current) return;
+    setMenu(false);
+    e.target.setPointerCapture(e.pointerId);
+    if (sketch)
+      stroke.current = { ...sk, points: [point(e)], pointer: e.pointerId };
+    else
+      drag.current = {
+        x: e.clientX,
+        y: e.clientY,
+        move: 0,
+        pointer: e.pointerId,
+        pan: pan || e.shiftKey || e.button !== 0,
+      };
+  }
+  function move(e) {
+    const a = drag.current,
+      l = stroke.current;
+    if (l?.pointer === e.pointerId) {
+      l.points.push(point(e));
+      draw(ink.current, [...d.lines, l]);
+    }
+    if (a?.pointer !== e.pointerId) return;
+    const dx = e.clientX - a.x,
+      dy = e.clientY - a.y;
+    a.x = e.clientX;
+    a.y = e.clientY;
+    a.move += Math.hypot(dx, dy);
+    if (a.move > 2) {
+      api.current?.move(dx, dy, a.pan);
+      if (!a.pan) setView("Custom");
+    }
+  }
+  function up(e) {
+    const a = drag.current;
+    if (stroke.current?.pointer === e.pointerId) {
+      update({ lines: [...d.lines, stroke.current] });
+      stroke.current = null;
+    }
+    if (a?.pointer !== e.pointerId) return;
+    if (a.move < 4 && tab === "Materials") {
+      const p = api.current?.hit(e.clientX, e.clientY);
+      if (p != null && p < parts.length) {
+        setPart(p);
+        open(true);
+      }
+    }
+    drag.current = null;
+  }
+  async function exportFile(ext) {
+    setBusy(true);
+    try {
+      let blob;
+      if (ext === "png") {
+        const c = document.createElement("canvas"),
+          source = canvas.current;
+        c.width = source.width;
+        c.height = source.height;
+        const ctx = c.getContext("2d");
+        ctx.fillStyle = "#f7f7fa";
+        ctx.fillRect(0, 0, c.width, c.height);
+        ctx.globalAlpha = sketch ? sk.opacity / 100 : 1;
+        ctx.drawImage(source, 0, 0);
+        if (sketch) {
+          ctx.globalAlpha = 1;
+          ctx.drawImage(ink.current, 0, 0, c.width, c.height);
+        }
+        blob = await new Promise((resolve) => c.toBlob(resolve));
+      } else if (ext === "glb") blob = await api.current.file();
+      else blob = new Blob([JSON.stringify(d)], { type: "application/json" });
+      download(blob, d.name + "." + ext);
+      setModal("");
+    } catch (e) {
+      console.error(e);
+      setError("Export failed. Try another format or reload this project.");
+    } finally {
+      setBusy(false);
+    }
+  }
+  const pointer = {
+    onPointerDown: down,
+    onPointerMove: move,
+    onPointerUp: up,
+    onPointerCancel: () => {
+      drag.current = null;
+      stroke.current = null;
+      if (sketch) draw(ink.current, d.lines);
+    },
+  };
+  return (
+    <main className={full ? "full" : ""}>
+      <header>
+        <div className="brand" title="Shoe Baby Design Lab">
+          <img src="/icon.png" alt="SB" />
+          Shoe Baby Design Lab
+        </div>
+        <div className="project">
+          <Btn title="Project menu" onClick={() => show("Project")}>
+            {d.name}
+            <ChevronDown size={15} />
+          </Btn>
+          <span
+            title={
+              saved
+                ? "Saved on this device"
+                : "Storage full. Export your design."
+            }
+          >
+            <CloudCheck size={17} />
+            {saved ? "Saved" : "Unsaved"}
+          </span>
+        </div>
+        <div className="actions">
+          <Btn
+            title="Undo"
+            icon={Undo2}
+            disabled={!past.current.length}
+            onClick={undo}
+          />
+          <Btn
+            title="Redo"
+            icon={Redo2}
+            disabled={!future.current.length}
+            onClick={redo}
+          />
+          <em />
+          <Btn
+            className="primary"
+            icon={Download}
+            title="Export"
+            onClick={() => show("Export")}
+          >
+            Export
+          </Btn>
+        </div>
+      </header>
+      <nav>
+        {Object.entries(tabs).map(([name, icon]) => (
+          <Btn
+            key={name}
+            icon={icon}
+            active={tab === name}
+            onClick={() => select(name)}
+          >
+            {name}
+          </Btn>
+        ))}
+        <div className="spacer" />
+        <Btn icon={FolderOpen} onClick={() => show("Projects")}>
+          Projects
+        </Btn>
+        <Btn icon={CircleHelp} onClick={() => show("Help")}>
+          Help
+        </Btn>
+      </nav>
+      <article
+        className={grid ? "grid" : ""}
+        onWheel={(e) => {
+          if (!sketch) adjust(e.deltaY > 0 ? -5 : 5);
+        }}
+        onContextMenu={(e) => e.preventDefault()}
+      >
+        {!ready &&
+          (JSON.stringify(d) === JSON.stringify(create()) ? (
+            <img
+              className="poster"
+              src="/initial.webp"
+              alt="Loading Terra Sandal"
+            />
+          ) : (
+            <div className="loading">Loading design…</div>
+          ))}
+        <canvas
+          ref={canvas}
+          {...pointer}
+          style={{
+            cursor: pan ? "move" : "grab",
+            opacity: sketch ? sk.opacity / 100 : 1,
+          }}
+        />
+        {sketch && <canvas className="ink" ref={ink} {...pointer} />}
+        <div className="top">
+          {!sketch ? (
+            <div className="dropdown">
+              <Btn icon={Box} className="float" onClick={() => setMenu(!menu)}>
+                {view}
+                <ChevronDown size={15} />
+              </Btn>
+              {menu && (
+                <div className="menu float">
+                  {Object.keys(views).map((v) => (
+                    <Btn key={v} onClick={() => changeView(v)}>
+                      {v}
+                      {view === v && <Check size={15} />}
+                    </Btn>
+                  ))}
+                </div>
+              )}
+            </div>
+          ) : (
+            <Btn
+              className="float"
+              icon={sk.erase ? Trash2 : PencilLine}
+              onClick={() => open(true)}
+            >
+              {sk.erase ? "Eraser" : "Sketch"}
+            </Btn>
+          )}
+          <div className="flex">
+            <Btn
+              title="Toggle grid"
+              active={grid}
+              className="float"
+              icon={Grid2x2}
+              onClick={() => setGrid(!grid)}
+            />
+            <Btn
+              className="float"
+              title={full ? "Exit full screen" : "Full screen"}
+              icon={full ? Minimize : Maximize}
+              onClick={() => setFull(!full)}
+            />
+          </div>
+        </div>
+        {!sketch && (
+          <>
+            <div className="axes">
+              <svg viewBox="-10 -10 100 100" fill="currentColor">
+                {[
+                  ["Y", 40, 13, "#47a17d"],
+                  ["X", 68, 53, "#e66b62"],
+                  ["Z", 13, 56, "#6486ec"],
+                ].map(([name, x, y, c]) => (
+                  <g key={name} fill={c}>
+                    <path
+                      stroke={c}
+                      strokeWidth="2"
+                      d={"M40 41L" + x + " " + y}
+                    />
+                    <circle cx={x} cy={y} r="3" />
+                    <text
+                      x={x + (x - 40) * 0.32}
+                      y={y + (y - 40) * 0.36 + 4}
+                      textAnchor="middle"
+                    >
+                      {name}
+                    </text>
+                  </g>
+                ))}
+                <circle cx="40" cy="40" r="4" fill="#838692" />
+              </svg>
+            </div>
+            <div className="toolbar float">
+              <Btn
+                icon={Orbit}
+                active={!pan}
+                title="Orbit"
+                onClick={() => setPan(false)}
+              />
+              <Btn
+                icon={Hand}
+                active={pan}
+                title="Pan"
+                onClick={() => setPan(true)}
+              />
+              <em />
+              <Btn icon={Minus} title="Zoom out" onClick={() => adjust(-10)} />
+              <Btn onClick={() => setZoom(100)} title="Reset zoom">
+                {zoom}%
+              </Btn>
+              <Btn icon={Plus} title="Zoom in" onClick={() => adjust(10)} />
+              <em />
+              <Btn icon={Scan} title="Fit to view" onClick={reset} />
+            </div>
+          </>
+        )}
+      </article>
+      <div className={"panel " + (panel ? "open" : "")}>
+        <Panel
+          {...{ tab, d, part, setPart, sk, setSk, update }}
+          close={() => open(false)}
+        />
+      </div>
+      {modal && (
+        <div className="shade" onClick={() => !busy && setModal("")}>
+          <div
+            className="dialog"
+            role="dialog"
+            aria-label={modal}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="heading">
+              <h2>{modal}</h2>
+              <Btn
+                title="Close"
+                icon={X}
+                onClick={() => setModal("")}
+                disabled={busy}
+              />
+            </div>
+            {modal === "Export" ? (
+              <>
+                <p>
+                  {busy
+                    ? "Preparing download…"
+                    : d.name +
+                      " · " +
+                      (sketch ? "Sketch" : tab === "Last" ? "Last" : "Design")}
+                </p>
+                {[
+                  [FileImage, "PNG image", "png"],
+                  [Box, "GLB model", "glb"],
+                  [FileJson, "Design data", "json"],
+                ].map(([Icon, name, ext]) => (
+                  <Btn
+                    key={ext}
+                    icon={Icon}
+                    className="wide border"
+                    disabled={busy || (!ready && ext !== "json")}
+                    onClick={() => exportFile(ext)}
+                  >
+                    {name}
+                  </Btn>
+                ))}
+                {sketch && (
+                  <p>
+                    Sketch marks are included in the PNG and design data only.
+                  </p>
+                )}
+              </>
+            ) : modal === "Help" ? (
+              <>
+                <p>
+                  Drag to orbit, Shift-drag to pan, and scroll to zoom. Use Fit
+                  to view to reset the camera.
+                </p>
+                <p>
+                  Choose a template in Upper. Adjust the footbed in Last and
+                  build the heel in Sole. In Materials, click a part of the
+                  model to recolor it.
+                </p>
+                <p>
+                  Sketch is a 2D layer over the perspective view. Use Ctrl or ⌘
+                  + Z to undo and add Shift to redo.
+                </p>
+                <p>
+                  Projects save automatically in this browser. Duplicate a
+                  project before exploring a new version. GLB exports the
+                  current 3D form in meters.
+                </p>
+              </>
+            ) : modal === "Projects" ? (
+              <>
+                <Btn
+                  className="primary wide"
+                  icon={Plus}
+                  onClick={() => show("New project")}
+                >
+                  New project
+                </Btn>
+                <p>Saved on this device</p>
+                {projects.map((p, i) => (
+                  <div className="row" key={i}>
+                    <Btn
+                      icon={i === 0 ? Check : Box}
+                      onClick={() =>
+                        start([p, ...projects.filter((_, j) => i !== j)])
+                      }
+                    >
+                      {p.name}
+                    </Btn>
+                    {i > 0 && (
+                      <Btn
+                        icon={Trash2}
+                        title="Delete project"
+                        onClick={() => {
+                          if (confirm("Delete " + p.name + "?"))
+                            setProjects(projects.filter((_, j) => i !== j));
+                        }}
+                      />
+                    )}
+                  </div>
+                ))}
+              </>
+            ) : (
+              <>
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    if (!title.trim()) return;
+                    if (modal === "Project") {
+                      update({ name: title.trim() });
+                      setModal("");
+                    } else
+                      start([
+                        { ...create(style), name: title.trim() },
+                        ...projects,
+                      ]);
+                  }}
+                >
+                  <strong>Project name</strong>
+                  <input
+                    required
+                    maxLength={32}
+                    autoFocus
+                    value={title}
+                    onChange={(e) => setTitle(e.target.value)}
+                    placeholder="Untitled design"
+                  />
+                  {modal === "New project" && (
+                    <Select
+                      label="Style template"
+                      value={style}
+                      options={styles}
+                      onChange={setStyle}
+                    />
+                  )}
+                  <Btn
+                    className="primary wide"
+                    icon={Save}
+                    disabled={!title.trim()}
+                  >
+                    {modal === "Project" ? "Save name" : "Create project"}
+                  </Btn>
+                </form>
+                {modal === "Project" && (
+                  <>
+                    <Btn
+                      className="wide border"
+                      icon={Copy}
+                      onClick={() =>
+                        start([{ ...d, name: d.name + " copy" }, ...projects])
+                      }
+                    >
+                      Duplicate project
+                    </Btn>
+                    <Btn
+                      className="wide border"
+                      icon={FolderOpen}
+                      onClick={() => show("Projects")}
+                    >
+                      All projects
+                    </Btn>
+                  </>
+                )}
+              </>
+            )}
+          </div>
+        </div>
+      )}
+      {error && (
+        <button className="error" onClick={() => setError("")}>
+          {error} ×
+        </button>
+      )}
+    </main>
+  );
+}
+createRoot(document.getElementById("root")).render(<App />);
