@@ -28,6 +28,7 @@ import {
   finishesPU,
   newPanel,
 } from "./pu";
+import { categories, categoryNames, puCategories } from "./workshop";
 import "./pu.css";
 
 const shelfKey = "shoebaby.uppers.v1";
@@ -74,8 +75,8 @@ export function useStudio() {
       group,
     );
   }
-  function load(next) {
-    change(next);
+  function load(next, fit = draft.fit) {
+    change({ ...next, fit });
     select(0);
     setMirror(false);
   }
@@ -320,7 +321,13 @@ function Shelf({ studio }) {
           onSubmit={(e) => {
             e.preventDefault();
             if (name.trim())
-              write([{ name: name.trim(), pu: studio.draft }, ...items]);
+              write([
+                {
+                  name: name.trim(),
+                  pu: { name: studio.draft.name, panels: studio.draft.panels },
+                },
+                ...items,
+              ]);
           }}
         >
           <input
@@ -461,7 +468,7 @@ function Artwork({ p, edit }) {
     </section>
   );
 }
-export function StudioPanel({ studio, d }) {
+export function StudioPanel({ studio, d, original }) {
   const { draft, index, active: p, pick, load, change, edit } = studio;
   const panels = draft.panels;
   const gesture = useRef(null);
@@ -519,9 +526,43 @@ export function StudioPanel({ studio, d }) {
           <Btn
             title="Reset upper"
             icon={RotateCcw}
-            onClick={() => load(d.pu || upperTemplate())}
+            onClick={() => load(original.pu || upperTemplate(), null)}
           />
         </div>
+        <strong>Footwear presets</strong>
+        <div className="puTemplates puFits">
+          {puCategories.map((cat) => {
+            const i = categoryNames.indexOf(cat);
+            return (
+              <Btn
+                key={cat}
+                active={draft.fit === cat}
+                onClick={() => load(upperTemplate(categories[cat].upper), cat)}
+              >
+                <img
+                  alt=""
+                  src={
+                    window.images?.categories?.[i] || "/category" + i + ".webp"
+                  }
+                />
+                {cat}
+              </Btn>
+            );
+          })}
+        </div>
+        {draft.fit ? (
+          <div className="row puFitInfo">
+            <span>
+              {d.length} mm last · {d.heel} mm heel
+            </span>
+            <Btn className="border" onClick={() => load(draft, null)}>
+              Keep current fit
+            </Btn>
+          </div>
+        ) : (
+          <p>Choose a preset to change the upper, sole and size.</p>
+        )}
+        <strong>Upper templates</strong>
         <div className="puTemplates">
           {templatesPU.map((name, i) => (
             <Btn
@@ -537,7 +578,7 @@ export function StudioPanel({ studio, d }) {
         <p>
           {d.style === "Closed shoe"
             ? "Panels wrap over your closed shoe."
-            : "Applying replaces the straps and keeps your sole and footbed."}
+            : "These change just the upper on the previewed pair."}
         </p>
       </section>
       <section>

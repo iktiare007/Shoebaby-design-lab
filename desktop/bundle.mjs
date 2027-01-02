@@ -1,4 +1,5 @@
 // Run from the repository root. Emit a single offline copy of the editor.
+import { categoryNames } from "../workshop.js";
 import { build } from "vite";
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 const out = "dist/portable";
@@ -15,7 +16,7 @@ const files = {
   pu: Array.from({ length: 4 }, (_, i) =>
     uri("pu" + i + ".webp", "image/webp"),
   ),
-  categories: Array.from({ length: 5 }, (_, i) =>
+  categories: categoryNames.map((_, i) =>
     uri("category" + i + ".webp", "image/webp"),
   ),
 };
@@ -31,11 +32,6 @@ const bundle = await build({
           return code
             .replace('src="/icon.png"', "src={window.images.icon}")
             .replace('src="/initial.webp"', "src={window.images.initial}");
-        if (id.endsWith("/PartsEditor.jsx"))
-          return code.replace(
-            '"/category" + i + ".webp"',
-            "window.images.categories[i]",
-          );
         if (id.endsWith("/model.js"))
           return code.replace('"/textures.jpg"', "window.images.textures");
         if (id.endsWith("/style.css"))

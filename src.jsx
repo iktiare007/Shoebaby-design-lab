@@ -13,6 +13,8 @@ import {
   categories,
   checks,
   preset,
+  replaceCategory,
+  studioPreview,
   restoreDesign,
   library,
 } from "./workshop";
@@ -166,6 +168,10 @@ function App() {
     : library(d)[0].id;
   const studio = useStudio();
   const editing = !!studio.draft;
+  const preview = React.useMemo(
+    () => studioPreview(d, studio.draft),
+    [d, studio.draft],
+  );
   function beginStudio() {
     studio.start(d);
     reset();
@@ -176,7 +182,8 @@ function App() {
   }
   function leaveStudio(apply = false) {
     if (apply) {
-      update({ pu: studio.draft });
+      update(studio.draft.fit ? preview : { pu: preview.pu });
+      if (studio.draft.fit) setPart(0);
       pick("pu0");
     }
     studio.stop();
@@ -234,10 +241,7 @@ function App() {
     }
   }, []);
   useEffect(() => {
-    api.current?.update(
-      editing ? { ...d, pu: studio.draft } : d,
-      tab === "Last",
-    );
+    api.current?.update(preview, tab === "Last");
   }, [
     studio.draft,
     d.pu,
@@ -685,12 +689,12 @@ function App() {
           </>
         )}
       </article>
-      {editing && <Contour studio={studio} length={d.length} />}
+      {editing && <Contour studio={studio} length={preview.length} />}
       <div
         className={editing ? "studioSide" : "panel " + (panel ? "open" : "")}
       >
         {editing ? (
-          <StudioPanel d={d} studio={studio} />
+          <StudioPanel d={preview} original={d} studio={studio} />
         ) : tab === "Parts" ? (
           <PartsPanel
             {...{ d, update, id, pick, flat, setFlat, show }}
@@ -726,24 +730,8 @@ function App() {
               <Categories
                 d={d}
                 choose={(cat) => {
-                  const data = preset(cat);
-                  update({
-                    ...data,
-                    name:
-                      d.name === "Terra Sandal"
-                        ? [
-                            "Terra Sandal",
-                            "Coast Slide",
-                            "Petal Walker",
-                            "Junior Lace",
-                            "Aster Wedge",
-                          ][categoryNames.indexOf(cat)]
-                        : d.name,
-                    lines: d.lines,
-                    run: false,
-                    laces: true,
-                    hooks: false,
-                  });
+                  const data = replaceCategory(d, cat);
+                  update(data);
                   setModal("");
                   pick(library(data)[0].id);
                   document.querySelector(".panel").scrollTop = 0;

@@ -107,6 +107,18 @@ main.puStudio {
   max-height: 80px;
   object-fit: contain;
 }
+.puFits img {
+  height: 66px;
+}
+.puFitInfo {
+  margin: 10px 0;
+  gap: 4px;
+  font-size: 12px;
+}
+.puFitInfo button {
+  font-size: 11px;
+  padding: 0 7px;
+}
 .puTemplates .active,
 .puFinishes .active,
 .puLayers .active {

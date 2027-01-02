@@ -15,7 +15,7 @@ Run `npm test` for geometry, pattern, grading and export checks. Use `npm run bu
 
 ## Design workflow
 
-1. Open **Projects** to create a design or use the category selector above the canvas. Choose leather sandals, sandals, baby and first-walker, toddler and kids, or women's footwear. Switching categories resets the setup. Duplicate the project first to keep a separate version. Use the title menu to name its colorway.
+1. Open **Projects** to create a design or use the category selector above the canvas. Choose leather sandals, sandals, baby and first-walker, toddler and kids, women's footwear, or the three PU presets below. Switching categories resets the setup. Duplicate the project first to keep a separate version. Use the title menu to name its colorway.
 2. Choose a style in **Upper** or **Sketch**. Changing style resets the strap layout, midsole thickness and part overrides. Sketches are 2D overlays on the perspective view.
 3. In **Last**, enter the larger foot's length and allowance in millimeters. Review width, girth, instep and toe spring. Select a neighboring last length to grade the design, or check **Export all three sizes** for a three-size run. Grading scales measurements proportionally. Review each size separately.
 4. Use **Parts** to select an applicable component, including optional linings and reinforcements. Enable excluded parts to include them. Switch between **2D pattern** and **3D model**. Template and measurement controls share the same design. Press Enter or leave a numeric field to apply it. Strap length is constrained by the modeled arch. Center and snap operate along the length of the sole.
@@ -33,7 +33,17 @@ The 3D models are concept previews. Patterns use parametric outlines with estima
 
 ## PU Upper Studio
 
-Select **PU Studio** or **Upper → Design PU upper**. Start with Pillow, Cross, Sculpt or Trio. Drag the outline points toward the toe or heel, or drag the fill to move the whole panel. Turn on symmetry to reflect the first half of the outline. Add up to four panels and adjust their order, PU finish, color, padding, thread, piping and studs. **Upper only** isolates the custom layers. **On footwear** shows them on the current design.
+Choose a complete design in **Category presets** or preview it in **PU Studio → Footwear presets**. Each includes editable PU panels, footbed, midsole and outsole.
+
+| Preset | Upper | Starting last | Size step |
+| --- | --- | --- | --- |
+| Women's PU | Rose crossover on a 30 mm wedge | 249 mm | 6 mm |
+| Kids' PU | Dash sport straps and heel band | 197 mm | 5 mm |
+| Toddler PU | Blossom quilted bands and heel band | 143 mm | 4 mm |
+
+In PU Studio, select **Keep current fit** to use just the upper on your existing footwear. **Apply to footwear** commits the preview. Adjust dimensions in **Last** and edit or disable the child heel band in **Parts**. The sizes are editable examples. Verify fit on a physical last before making footwear.
+
+For an upper only, select **PU Studio** or **Upper → Design PU upper** and try Pillow, Cross, Sculpt or Trio. Drag the outline points toward the toe or heel, or drag the fill to move the whole panel. Turn on symmetry to reflect the first half of the outline. Add up to four panels and adjust their order, PU finish, color, padding, thread, piping and studs. **Upper only** isolates the custom layers. **On footwear** shows them on the current design.
 
 Add a PNG, JPEG or WebP graphic under **Panel artwork**. A transparent PNG works well for logos. Adjust size, position and angle. Graphics are resampled locally to fit a 512 px square. The 3D and image exports include visible artwork. DXF contains outlines and guide lines only.
 

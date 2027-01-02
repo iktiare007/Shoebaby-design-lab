@@ -197,7 +197,8 @@ export function Panel({
               <p>
                 {d.pu.panels.length} custom PU{" "}
                 {d.pu.panels.length === 1 ? "panel" : "panels"} applied.
-                Changing the style template replaces this design.
+                {!defaults.pu &&
+                  " Changing the style template replaces this design."}
               </p>
               <Btn className="border wide" onClick={() => update({ pu: null })}>
                 Remove PU upper

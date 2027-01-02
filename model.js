@@ -5,6 +5,7 @@ import {
   library,
   centerline,
   halfWidth,
+  heelAnchors,
   clamp,
 } from "./workshop.js";
 import * as T from "three";
@@ -507,6 +508,57 @@ export function build(d, maps, showLast = false) {
         1.75 * r,
         0,
       );
+    }
+    if (byId.heelBand) {
+      key = "heelBand";
+      // Curve a padded return from the instep around the back of the heel.
+      const ends = heelAnchors(d);
+      const band = byId.heelBand;
+      const depth = band.thickness * 0.5 + 1.2 * r;
+      const bandPoint = (u, v, offset = 0) => {
+        const a = PI * u,
+          side = cos(a),
+          rear = sin(a);
+        const start = ends[u < 0.5 ? 0 : 1];
+        const x = start + (d.length * 0.479 - start + offset) * rear;
+        const z =
+          axis(x) -
+          side *
+            (width(start) * (1 - rear) +
+              d.width * 0.41 * rear +
+              offset +
+              2 * r);
+        const y = bed(x) + r * (28 + 13 * rear) + (v - 0.5) * band.width;
+        return V(x, y, z);
+      };
+      const flat = (t) => Math.sign(t) * pow(abs(t), 0.38);
+      const ring = (u, v, scale = 1) =>
+        bandPoint(
+          u,
+          0.5 + 0.5 * scale * flat(sin(v * 2 * PI)),
+          depth * scale * flat(cos(v * 2 * PI)),
+        );
+      add(
+        grid(96, 28, (u, v) => [ring(u, v), u * 4, v]),
+        0,
+      );
+      for (const end of [0, 1]) {
+        add(
+          grid(3, 28, (u, v) => [ring(end, v, u), u, v]),
+          0,
+        );
+      }
+      if (byId.heelBand.stitch)
+        for (const edge of [0.1, 0.9])
+          for (let i = 0; i < 54; i++) {
+            pipe(
+              samples(3, (t) => bandPoint((i + 0.7 * t) / 54, edge, depth)),
+              0.32 * r,
+              5,
+              null,
+              thread,
+            );
+          }
     }
     if (byId.ankle) {
       key = "ankle";

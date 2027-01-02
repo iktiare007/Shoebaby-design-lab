@@ -1,8 +1,9 @@
-import { puArc } from "./pu.js";
+import { upperTemplate, puArc, profile } from "./pu.js";
 import { create, materials, styles } from "./design.js";
 
 export const categories = {
   "Leather sandals": {
+    title: "Terra Sandal",
     style: "Double strap",
     foot: 270,
     room: 0,
@@ -13,6 +14,7 @@ export const categories = {
     description: "Leather straps, cork and brass",
   },
   Sandals: {
+    title: "Coast Slide",
     style: "Slide",
     foot: 260,
     room: 0,
@@ -23,6 +25,7 @@ export const categories = {
     description: "Flexible slides and open straps",
   },
   "Baby & first-walker": {
+    title: "Petal Walker",
     style: "Closed shoe",
     foot: 110,
     room: 11,
@@ -33,6 +36,7 @@ export const categories = {
     description: "Soft uppers · 11 mm growing room",
   },
   "Toddler & kids": {
+    title: "Junior Lace",
     style: "Closed shoe",
     foot: 164,
     room: 12,
@@ -43,6 +47,7 @@ export const categories = {
     description: "Wide toe · 12 mm growing room",
   },
   "Women's": {
+    title: "Aster Wedge",
     style: "Closed shoe",
     foot: 241,
     room: 8,
@@ -52,8 +57,59 @@ export const categories = {
     step: 6,
     description: "Shaped toe and raised heel",
   },
+  "Women's PU": {
+    title: "Rose Wedge",
+    upper: "Rose",
+    style: "Double strap",
+    foot: 241,
+    room: 8,
+    width: 90,
+    girth: 215,
+    instep: 62,
+    step: 6,
+    heel: 30,
+    mid: 10,
+    sole: 6,
+    colors: ["#95334B", "#EED1BA", "#C78B6B", "#593833"],
+    description: "Rose crossover · 30 mm wedge",
+  },
+  "Kids' PU": {
+    title: "Dash Sandal",
+    upper: "Dash",
+    style: "Strappy",
+    foot: 185,
+    room: 12,
+    width: 79,
+    girth: 188,
+    instep: 52,
+    step: 5,
+    heel: 3,
+    mid: 9,
+    sole: 5,
+    colors: ["#234574", "#D9EFDF", "#EDF3E7", "#19365F"],
+    description: "Sport straps · 12 mm growing room",
+  },
+  "Toddler PU": {
+    title: "Blossom Sandal",
+    upper: "Blossom",
+    style: "Double strap",
+    foot: 132,
+    room: 11,
+    width: 64,
+    girth: 149,
+    instep: 40,
+    step: 4,
+    heel: 1,
+    mid: 6,
+    sole: 4,
+    colors: ["#E9857D", "#FFE1C4", "#FFF0D5", "#C76C5C"],
+    description: "Quilted bands · 11 mm growing room",
+  },
 };
 export const categoryNames = Object.keys(categories);
+export const puCategories = categoryNames.filter(
+  (cat) => categories[cat].upper,
+);
 export const allowed = (cat) =>
   categoryNames.indexOf(cat) < 2 ? styles.slice(0, -1) : styles;
 export const round = (n) => Math.round(n * 10) / 10;
@@ -122,13 +178,51 @@ export function preset(
     d.finishes[2] = { ...d.finishes[2], type: 4, color: "#EFE4D0" };
     d.finishes[3].color = "#B5835B";
   }
+  if (p.upper) {
+    d.pu = upperTemplate(p.upper);
+    d.name = p.title;
+    d.hardware = "None";
+    d.heel = p.heel;
+    d.mid = style === "Platform" ? round(28 * r) : p.mid;
+    d.sole = p.sole;
+    d.last = p.heel > 10 ? "Narrow" : "Wide toe";
+    d.pitch = p.heel > 10 ? 2.1 : 1.65;
+    d.laces = false;
+    p.colors.forEach((color, i) => {
+      d.finishes[i] = {
+        ...d.finishes[i],
+        color,
+        type: 6,
+        rough: i === 0 ? 43 : 65,
+      };
+    });
+  }
   return d;
+}
+export function replaceCategory(d, cat) {
+  const next = preset(cat);
+  return {
+    ...next,
+    name: categoryNames.some((k) => categories[k].title === d.name)
+      ? categories[cat].title
+      : d.name,
+    colorway: d.colorway,
+    lines: d.lines,
+    run: false,
+    laces: next.laces ?? true,
+    hooks: false,
+  };
+}
+export function studioPreview(d, draft) {
+  if (!draft) return d;
+  const { fit, ...pu } = draft;
+  return { ...(fit ? replaceCategory(d, fit) : d), pu };
 }
 export function changeStyle(d, style) {
   const s = preset(d.category, style);
   return {
     style,
-    pu: null,
+    pu: categories[d.category].upper ? d.pu : null,
     mid: s.mid,
     straps: s.straps.map((a) => a.map((v) => round((v * d.length) / s.length))),
     edits: {},
@@ -189,6 +283,18 @@ export function fabric(type) {
   };
 }
 const zones = ["Upper", "Lining & footbed", "Reinforcements", "Sole unit"];
+// Position each end on the rearmost panel at that side of the instep.
+export function heelAnchors(d) {
+  return [0.1, 0.9].map((u) =>
+    Math.max(
+      ...d.pu.panels.map((p) => {
+        const a = profile(p, "front", u),
+          b = profile(p, "back", u);
+        return (b - Math.min(0.115, (b - a) * 0.6) - 0.5) * d.length;
+      }),
+    ),
+  );
+}
 export function library(d, all = false) {
   const out = [],
     closed = d.style === "Closed shoe",
@@ -309,6 +415,20 @@ export function library(d, all = false) {
         true,
         d.style !== "Strappy",
       );
+  }
+  if (!closed && d.pu && ["Kids' PU", "Toddler PU"].includes(d.category)) {
+    const [left, right] = heelAnchors(d);
+    add(
+      "heelBand",
+      "Heel band",
+      0,
+      0,
+      L * 0.86 - left - right + W * 0.68,
+      L * 0.105,
+      "round",
+      1,
+      true,
+    );
   }
   add("footbed", "Insole", 1, 1, L, W, "sole");
   add("sock", "Sock liner", 1, 1, L * 0.95, W * 0.95, "sole", 1, true, !closed);
@@ -492,7 +612,10 @@ export function checks(d) {
     warnings.push("Ball girth is too small for this width.");
   if (d.category === categoryNames[2] && (d.room < 10 || d.room > 12))
     warnings.push("Review baby growing room (default range 10–12 mm).");
-  if (d.category === categoryNames[3] && (d.room < 10 || d.room > 15))
+  if (
+    [categoryNames[3], "Toddler PU", "Kids' PU"].includes(d.category) &&
+    (d.room < 10 || d.room > 15)
+  )
     warnings.push("Review child growing room (default range 10–15 mm).");
   if (
     d.category === categoryNames[2] &&

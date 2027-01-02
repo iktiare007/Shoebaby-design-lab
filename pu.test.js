@@ -7,7 +7,15 @@ import {
   movePanel,
   profile,
 } from "./pu.js";
-import { preset, changeStyle, library, grade } from "./workshop.js";
+import {
+  studioPreview,
+  replaceCategory,
+  checks,
+  preset,
+  changeStyle,
+  library,
+  grade,
+} from "./workshop.js";
 import { pieces, dxf, bill } from "./patterns.js";
 import { build } from "./model.js";
 for (const name of templatesPU) {
@@ -84,4 +92,63 @@ test("PU bottom materials and custom panels remain distinct in cost sheets", () 
     2,
   );
   assert.ok(rows.some((row) => row.material.startsWith("PU quilted")));
+});
+
+for (const [category, upper, length, step, child] of [
+  ["Women's PU", "Rose", 249, 6, false],
+  ["Kids' PU", "Dash", 197, 5, true],
+  ["Toddler PU", "Blossom", 143, 4, true],
+]) {
+  test(
+    category +
+      " grades independently and includes PU materials and pattern parts",
+    () => {
+      const d = preset(category);
+      assert.equal(d.pu.name, upper);
+      assert.equal(d.length, length);
+      assert.equal(grade(d, 1).length, length + step);
+      assert.ok(d.finishes.slice(0, 4).every((m) => m.type === 6));
+      assert.equal(
+        bill(d).some((row) => row.name.endsWith("Heel band")),
+        child,
+      );
+      assert.equal(
+        library(d).filter((q) => q.panel).length,
+        d.pu.panels.length,
+      );
+      assert.ok(pieces(grade(d, 1))[0].path.area > pieces(d)[0].path.area);
+      assert.equal(changeStyle(d, "Slide").pu, d.pu);
+      if (child) {
+        assert.ok(
+          checks({ ...d, room: 2 }).some((s) => s.includes("growing room")),
+        );
+        d.edits.heelBand = { enabled: false };
+        assert.ok(!library(d).some((q) => q.id === "heelBand"));
+      }
+      d.pu.panels[0].color = "#000000";
+      assert.notEqual(preset(category).pu.panels[0].color, "#000000");
+    },
+  );
+}
+test("Studio switches between a full PU preset and an upper on the original design", () => {
+  const original = {
+    ...preset(),
+    name: "Custom",
+    colorway: "Dawn",
+    length: 255,
+    lines: [[1, 2]],
+  };
+  const draft = { ...upperTemplate("Blossom"), fit: "Toddler PU" };
+  const full = studioPreview(original, draft);
+  assert.deepEqual(full, replaceCategory(original, "Toddler PU"));
+  assert.equal(full.length, 143);
+  assert.equal(full.colorway, "Dawn");
+  assert.equal(full.name, "Custom");
+  assert.deepEqual(full.lines, original.lines);
+  assert.ok(!("fit" in full.pu));
+  const partial = studioPreview(original, { ...draft, fit: null });
+  assert.deepEqual(partial, { ...original, pu: upperTemplate("Blossom") });
+  assert.equal(studioPreview(original, null), original);
+  assert.equal(original.pu, null);
+  assert.equal(replaceCategory(preset("Kids' PU"), "Sandals").pu, null);
 });

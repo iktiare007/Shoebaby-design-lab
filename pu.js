@@ -31,6 +31,69 @@ function panel(front, back, color, finish = "Grained", pad = 2) {
 export function upperTemplate(name = "Pillow") {
   let panels;
   switch (name) {
+    case "Rose":
+      panels = [
+        panel(
+          [14, 21, 31, 41, 49],
+          [35, 38, 46, 55, 72],
+          "#EBC2AE",
+          "Satin",
+          3,
+        ),
+        panel(
+          [48, 41, 31, 22, 13],
+          [70, 54, 46, 38, 32],
+          "#95334B",
+          "Patent",
+          2,
+        ),
+      ];
+      panels[1].studs = true;
+      break;
+    case "Dash":
+      panels = [
+        panel(
+          [14, 17, 20, 18, 14],
+          [36, 35, 36, 36, 37],
+          "#178E97",
+          "Grained",
+          3,
+        ),
+        panel(
+          [42, 44, 46, 42, 40],
+          [66, 61, 59, 60, 65],
+          "#234574",
+          "Satin",
+          3,
+        ),
+        panel(
+          [37, 37, 33, 28, 26],
+          [44, 43, 39, 34, 33],
+          "#FFB83C",
+          "Satin",
+          1,
+        ),
+      ];
+      panels[2].stitch = false;
+      break;
+    case "Blossom":
+      panels = [
+        panel(
+          [12, 16, 19, 16, 12],
+          [43, 38, 37, 38, 43],
+          "#E9857D",
+          "Quilted",
+          3,
+        ),
+        panel(
+          [46, 43, 46, 43, 46],
+          [68, 62, 60, 62, 68],
+          "#FFDAAB",
+          "Satin",
+          3,
+        ),
+      ];
+      break;
     case "Cross":
       panels = [
         panel(

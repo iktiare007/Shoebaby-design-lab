@@ -18,6 +18,7 @@ import { Btn, Select } from "./controls";
 import {
   categories,
   categoryNames,
+  puCategories,
   library,
   checks,
   fabric,
@@ -66,21 +67,30 @@ export function Categories({ d, choose }) {
         Choose a starting last, style and materials. This replaces the current
         setup. Undo restores it.
       </p>
-      {categoryNames.map((cat, i) => (
-        <Btn
-          className="category"
-          key={cat}
-          active={d.category === cat}
-          onClick={() => choose(cat)}
-        >
-          <img alt="" src={"/category" + i + ".webp"} />
-          <span>
-            {cat}
-            <small>{categories[cat].description}</small>
-          </span>
-          {cat === d.category ? <Check /> : <ArrowRight />}
-        </Btn>
-      ))}
+      {[
+        ...puCategories,
+        ...categoryNames.filter((cat) => !categories[cat].upper),
+      ].map((cat) => {
+        const i = categoryNames.indexOf(cat);
+        return (
+          <Btn
+            className="category"
+            key={cat}
+            active={d.category === cat}
+            onClick={() => choose(cat)}
+          >
+            <img
+              alt=""
+              src={window.images?.categories?.[i] || "/category" + i + ".webp"}
+            />
+            <span>
+              {cat}
+              <small>{categories[cat].description}</small>
+            </span>
+            {cat === d.category ? <Check /> : <ArrowRight />}
+          </Btn>
+        );
+      })}
     </div>
   );
 }
