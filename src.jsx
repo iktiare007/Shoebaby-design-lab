@@ -540,7 +540,7 @@ function App() {
       ) : (
         <header>
           <div className="brand" title="Shoe Baby Design Lab">
-            <img src="/icon.png" alt="SB" />
+            <img src="/icon-192.png" alt="" />
             Shoe Baby Design Lab
           </div>
           <div className="project">
