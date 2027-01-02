@@ -1,3 +1,4 @@
+import { flatLoops } from "./photos.js";
 import { nearby, sizeLabel, selectedSize } from "./sizing.js";
 import { outline, puLabel } from "./pu.js";
 import {
@@ -132,14 +133,47 @@ export function pieces(d) {
       });
     }
   }
+  for (const p of d.photos || []) {
+    if (!p.visible) continue;
+    const [line, ...holes] = flatLoops(p).map((loop) =>
+      d.mirror ? loop.map(([x, y]) => [x, p.height - y]).reverse() : loop,
+    );
+    result.push({
+      id: p.id,
+      photo: true,
+      name: p.type + " (photo)",
+      count: 1,
+      quantity: 1,
+      cost: p.price,
+      number: result.length + 1,
+      thickness: p.depth,
+      color: p.color,
+      edge: "Cut",
+      seam: 0,
+      skive: 0,
+      stretch: 0,
+      path: {
+        line,
+        cut: line,
+        holes,
+        stitch: [],
+        box: bounds(line),
+        area: area(line) - holes.reduce((sum, h) => sum + area(h), 0),
+        allowance: 0,
+        perimeter: perimeter(line),
+      },
+    });
+  }
   return result;
 }
 export function bill(d, set = pieces(d)) {
   const rows = set.map((p) => ({
     name: p.number + ". " + p.name,
-    material: (p.panel ? puLabel(p.panel) : materials[p.type]) + " " + p.color,
+    material: p.photo
+      ? "Photo part"
+      : (p.panel ? puLabel(p.panel) : materials[p.type]) + " " + p.color,
     qty: p.quantity,
-    unit: "m²",
+    unit: p.photo ? "pcs" : "m²",
     cost: p.cost,
   }));
   const add = (name, material, qty, unit, rate) =>
@@ -200,19 +234,21 @@ export function sizes(d) {
     );
   return [-1, 0, 1].map((n) => (n ? grade(d, n) : d));
 }
-export function dxf(design) {
+export function dxf(design, onlyId = null) {
   let data =
     "0\nSECTION\n2\nHEADER\n9\n$ACADVER\n1\nAC1015\n9\n$INSUNITS\n70\n4\n0\nENDSEC\n0\nSECTION\n2\nENTITIES\n";
   let left = 0;
   for (const d of sizes(design)) {
     let top = 0;
-    const set = pieces(d);
+    const set = pieces(d).filter((p) => !onlyId || p.id === onlyId);
+    if (!set.length) continue;
     for (const p of set) {
-      for (const [key, path] of Object.entries({
-        CUT: p.path.cut,
-        FINISH: p.path.line,
-        STITCH: p.path.stitch,
-      })) {
+      for (const [key, path] of [
+        ["CUT", p.path.cut],
+        ...(p.path.holes || []).map((h) => ["CUT", h]),
+        ["FINISH", p.path.line],
+        ["STITCH", p.path.stitch],
+      ]) {
         if (!path.length || (key === "FINISH" && !p.path.allowance)) continue;
         data +=
           "0\nLWPOLYLINE\n100\nAcDbEntity\n8\n" +

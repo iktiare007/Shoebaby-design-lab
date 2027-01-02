@@ -1,3 +1,4 @@
+import { PhotoPanel, TraceEditor, usePhotos } from "./PhotoParts";
 import { sizeLabel, nearby } from "./sizing";
 import {
   useStudio,
@@ -83,6 +84,7 @@ function Upper() {
   );
 }
 const tabs = {
+  "Photo parts": FileImage,
   Sketch: PencilLine,
   Parts: Component,
   Last: Footprints,
@@ -169,6 +171,10 @@ function App() {
     : library(d)[0].id;
   const studio = useStudio();
   const editing = !!studio.draft;
+  const photos = usePhotos(d, update, (v) => changeView(v));
+  const photoTab = tab === "Photo parts";
+  const [tracing, trace] = useState(false),
+    [dropping, drop] = useState(false);
   const preview = React.useMemo(
     () => studioPreview(d, studio.draft),
     [d, studio.draft],
@@ -206,6 +212,7 @@ function App() {
       now = Date.now();
     if (
       field === "pu" ||
+      field === "photos" ||
       field === "lines" ||
       field === "category" ||
       field === "name" ||
@@ -249,6 +256,7 @@ function App() {
     api.current?.update(preview, tab === "Last");
   }, [
     studio.draft,
+    d.photos,
     d.pu,
     d.style,
     d.edits,
@@ -273,9 +281,11 @@ function App() {
     d.hardware,
     tab === "Last",
   ]);
+  const soloId =
+    photoTab && photos.solo && photos.part?.visible ? photos.part.id : null;
   useEffect(() => {
-    api.current?.isolate(editing && studio.solo);
-  }, [editing, studio.solo]);
+    api.current?.isolate(soloId || (editing && studio.solo));
+  }, [editing, studio.solo, soloId]);
   useEffect(() => {
     api.current?.scale(zoom);
   }, [zoom]);
@@ -289,7 +299,12 @@ function App() {
   }, [sketch, d.lines]);
   useEffect(() => {
     function keys(e) {
+      if (tracing) {
+        if (e.key === "Escape") trace(false);
+        return;
+      }
       if (e.key === "Escape") {
+        photos.place(false);
         setModal("");
         setMenu(false);
         setFull(false);
@@ -318,6 +333,8 @@ function App() {
   function select(t) {
     if (t === "Sketch" || sketch) reset();
 
+    photos.place(false);
+    photos.isolate(false);
     setTab(t);
     open(true);
     setMenu(false);
@@ -399,6 +416,16 @@ function App() {
       const hit = api.current?.hit(e.clientX, e.clientY, true);
       if (/^pu[0-9]+$/.test(hit)) studio.pick(+hit.slice(2));
     }
+    if (a.move < 4 && photoTab) {
+      photos.onHit(
+        api.current?.hit(
+          e.clientX,
+          e.clientY,
+          photos.placing ? "surface" : true,
+          photos.part?.id,
+        ),
+      );
+    }
     if (a.move < 4 && tab === "Parts") {
       const hit = api.current?.hit(e.clientX, e.clientY, true);
       if (hit) {
@@ -421,8 +448,9 @@ function App() {
       let blob;
       if (ext === "pdf") blob = (await import("./tech")).techPack(d);
       else if (ext === "dxf")
-        blob = new Blob([dxf(d)], { type: "application/dxf" });
+        blob = new Blob([dxf(d, soloId)], { type: "application/dxf" });
       else if (ext === "png") {
+        await api.current.waitForArt();
         const c = document.createElement("canvas"),
           source = canvas.current;
         c.width = source.width;
@@ -442,6 +470,9 @@ function App() {
       download(
         blob,
         d.name +
+          (soloId && ["png", "glb", "dxf"].includes(ext)
+            ? " - " + photos.part.type
+            : "") +
           (sizeLabel(d) ? " - " + sizeLabel(d).replace(/\.$/, "") : "") +
           "." +
           ext,
@@ -465,7 +496,41 @@ function App() {
     },
   };
   return (
-    <main className={editing ? "puStudio" : full ? "full" : ""}>
+    <main
+      className={editing ? "puStudio" : full ? "full" : ""}
+      onDragOver={(e) => {
+        if (e.dataTransfer.types.includes("Files")) {
+          e.preventDefault();
+          if (!editing && !modal && !tracing) drop(true);
+        }
+      }}
+      onDragLeave={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget)) drop(false);
+      }}
+      onDrop={(e) => {
+        e.preventDefault();
+        drop(false);
+        if (!e.dataTransfer.files.length || editing || modal || tracing) return;
+        select("Photo parts");
+        photos.add(e.dataTransfer.files);
+      }}
+    >
+      {dropping && (
+        <div className="dropMask">
+          <FileImage size={36} />
+          <b>Drop to add as {photos.type.toLowerCase()}</b>
+        </div>
+      )}
+      {tracing && photos.part && (
+        <TraceEditor
+          p={photos.part}
+          cancel={() => trace(false)}
+          save={(loops) => {
+            photos.edit({ loops });
+            trace(false);
+          }}
+        />
+      )}
       {editing ? (
         <StudioHeader
           studio={studio}
@@ -564,10 +629,14 @@ function App() {
           ref={canvas}
           {...pointer}
           style={{
-            cursor: pan ? "move" : "grab",
+            cursor:
+              photoTab && photos.placing ? "crosshair" : pan ? "move" : "grab",
             opacity: sketch ? sk.opacity / 100 : 1,
           }}
         />
+        {photoTab && photos.placing && (
+          <div className="photoPlace">Tap the shoe to attach this part</div>
+        )}
         {sketch && <canvas className="ink" ref={ink} {...pointer} />}
         {sheet && <Sheet d={d} id={id} show={show} open={() => open(true)} />}
         {editing ? (
@@ -706,6 +775,14 @@ function App() {
       >
         {editing ? (
           <StudioPanel d={preview} original={d} studio={studio} />
+        ) : photoTab ? (
+          <PhotoPanel
+            d={d}
+            update={update}
+            photos={photos}
+            close={() => open(false)}
+            trace={() => trace(true)}
+          />
         ) : tab === "Parts" ? (
           <PartsPanel
             {...{ d, update, id, pick, flat, setFlat, show }}
@@ -779,6 +856,15 @@ function App() {
                   </Btn>
                 ))}
                 <p>
+                  {soloId && (
+                    <>
+                      <b>Part only · {photos.part.type}</b>
+                      <br />
+                      PNG, GLB and DXF export the selected part. PDF and JSON
+                      keep the whole design.
+                      <br />
+                    </>
+                  )}
                   {sizeLabel(d) && <b>{sizeLabel(d)} · </b>}PDF and DXF include{" "}
                   {d.run
                     ? (nearby(d).length || 3) + " graded sizes"
@@ -799,13 +885,16 @@ function App() {
                   to view to reset the camera.
                 </p>
                 <p>
-                  In PU Studio, drag the panel points or move the filled shape.
-                  Apply to footwear saves it to the active project. Save upper
-                  keeps a reusable copy in this browser. Choose a category above
-                  the model. Use Parts to customize pieces, compare 2D and 3D,
-                  and review costs. Select a style template in Upper. Adjust the
-                  footbed in Last and build the heel in Sole. In Materials,
-                  click a part of the model to recolor it.
+                  Open Photo parts to import a photo, edit the cut line and set
+                  its dimensions. Click Place on footwear and tap the shoe to
+                  attach it. In PU Studio, drag the panel points or move the
+                  filled shape. Apply to footwear saves it to the active
+                  project. Save upper keeps a reusable copy in this browser.
+                  Choose a category above the model. Use Parts to customize
+                  pieces, compare 2D and 3D, and review costs. Select a style
+                  template in Upper. Adjust the footbed in Last and build the
+                  heel in Sole. In Materials, click a part of the model to
+                  recolor it.
                 </p>
                 <p>
                   Sketch is a 2D layer over the perspective view. Use Ctrl or ⌘

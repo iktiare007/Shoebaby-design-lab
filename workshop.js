@@ -1,3 +1,4 @@
+import { scalePhoto } from "./photos.js";
 import { chart } from "./sizing.js";
 import { upperTemplate, puArc, profile } from "./pu.js";
 import { create, materials, styles } from "./design.js";
@@ -128,6 +129,7 @@ export const extras = {
   mirror: false,
   pu: null,
   sizing: null,
+  photos: [],
 };
 export const restoreDesign = (d) => ({
   ...extras,
@@ -210,6 +212,7 @@ export function replaceCategory(d, cat) {
       : d.name,
     colorway: d.colorway,
     lines: d.lines,
+    photos: d.photos,
     run: false,
     laces: next.laces ?? true,
     hooks: false,
@@ -262,6 +265,7 @@ function resizeLast(d, length) {
   return {
     ...d,
     length,
+    photos: d.photos.map((p) => scalePhoto(p, r)),
     width: adjust(d.width),
     girth: adjust(d.girth),
     instep: adjust(d.instep),

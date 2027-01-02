@@ -1,3 +1,4 @@
+import { photoMesh } from "./photoMesh.js";
 import { moldedPanel } from "./puMesh.js";
 import { interpolate } from "./pu.js";
 import {
@@ -814,6 +815,9 @@ export function build(d, maps, showLast = false) {
     g.scale(sx, upright ? sw : 1, upright ? 1 : sw);
     g.translate(c.x, c.y, c.z);
   }
+  if (!showLast)
+    for (const p of d.photos)
+      if (p.visible) group.add(photoMesh(p, group, bed, rise, half));
   if (d.mirror) group.scale.z = -1;
   return group;
 }

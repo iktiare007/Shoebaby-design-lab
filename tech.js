@@ -186,7 +186,11 @@ export function techPack(design) {
       );
       txt(label, 14, 39, 9);
       txt(
-        (p.panel ? puLabel(p.panel) : materials[p.type]) +
+        (p.photo
+          ? "Photo outline"
+          : p.panel
+            ? puLabel(p.panel)
+            : materials[p.type]) +
           " " +
           p.color +
           "   /   " +
@@ -217,6 +221,7 @@ export function techPack(design) {
       for (const [path, color, dash] of [
         [line, "#7048ED", []],
         [cut, "#202126", []],
+        ...(p.path.holes || []).map((h) => [h, "#202126", []]),
         [stitch, "#575866", [1, 1]],
       ]) {
         if (!path.length) continue;

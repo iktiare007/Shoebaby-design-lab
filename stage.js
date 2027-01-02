@@ -113,10 +113,22 @@ export function stage(canvas, ready, failed) {
     y = 0;
   let frame,
     isolated = false;
+  let focus;
   function isolate() {
-    if (model)
-      for (const m of model.children)
-        m.visible = !isolated || /^pu[0-9]+$/.test(m.userData.component);
+    focus = null;
+    if (!model) return;
+    const part =
+      typeof isolated === "string" &&
+      model.children.find((m) => m.userData.component === isolated);
+    for (const m of model.children)
+      m.visible = part
+        ? m === part
+        : !isolated || /^pu[0-9]+$/.test(m.userData.component);
+    if (part) {
+      model.updateMatrixWorld(true);
+      const bounds = new T.Box3().setFromObject(part, true);
+      focus = bounds.getBoundingSphere(new T.Sphere());
+    }
   }
   const draw = () => {
     cancelAnimationFrame(frame);
@@ -126,7 +138,9 @@ export function stage(canvas, ready, failed) {
     const w = canvas.clientWidth,
       h = canvas.clientHeight;
     if (!w || !h || !model) return;
-    const unit = ((Math.max(299 / w, 227 / h) / zoom) * design.length) / 270;
+    const unit = focus
+      ? (focus.radius * 2.4) / Math.min(w, h) / zoom
+      : ((Math.max(299 / w, 227 / h) / zoom) * design.length) / 270;
     camera.left = (-w / 2 - x) * unit;
     camera.right = (w / 2 - x) * unit;
     camera.top = (h / 2 + y) * unit;
@@ -143,7 +157,11 @@ export function stage(canvas, ready, failed) {
       cy + Math.sin(el) * 600,
       Math.cos(az) * Math.cos(el) * 600,
     );
-    camera.lookAt(0, cy, 0);
+    if (focus) {
+      camera.position.y -= cy;
+      camera.position.add(focus.center);
+      camera.lookAt(focus.center);
+    } else camera.lookAt(0, cy, 0);
     plane.visible = el > 0 && !isolated;
     plane.material.opacity = Math.min(1, el * 6);
     renderer.render(scene, camera);
@@ -175,7 +193,8 @@ export function stage(canvas, ready, failed) {
       scene.remove(model);
       model.children.forEach((m) => {
         m.geometry.dispose();
-        if (m.material.transparent) m.material.map.dispose();
+        if (m.material.transparent || m.userData.photo)
+          m.material.map?.dispose();
         m.material.dispose();
       });
     }
@@ -234,7 +253,7 @@ export function stage(canvas, ready, failed) {
       }
       draw();
     },
-    hit(px, py, component = false) {
+    hit(px, py, component = false, skip) {
       const ray = new T.Raycaster(),
         b = canvas.getBoundingClientRect();
       ray.setFromCamera(
@@ -244,17 +263,49 @@ export function stage(canvas, ready, failed) {
         },
         camera,
       );
+      if (component === "surface" && model) {
+        const hit = ray
+          .intersectObject(model)
+          .find(
+            (h) =>
+              h.object.visible &&
+              h.object.userData.component !== skip &&
+              !h.object.material.transparent,
+          );
+        if (!hit) return null;
+        const normal = hit.face.normal
+          .clone()
+          .transformDirection(hit.object.matrixWorld);
+        if (normal.dot(ray.ray.direction) > 0) normal.negate();
+        return {
+          point: model.worldToLocal(hit.point).toArray(),
+          normal: normal
+            .transformDirection(model.matrixWorld.clone().invert())
+            .toArray(),
+        };
+      }
       return (
         model &&
         ray.intersectObject(model).find((hit) => hit.object.visible)?.object
           .userData[component ? "component" : "part"]
       );
     },
+    async waitForArt() {
+      if (model) {
+        await Promise.all(model.children.map((m) => m.artReady));
+        paint();
+      }
+    },
     async file() {
       const { GLTFExporter } =
         await import("three/addons/exporters/GLTFExporter.js");
       await Promise.all(model.children.map((m) => m.artReady));
       const copy = model.clone();
+      if (focus) {
+        for (const child of [...copy.children])
+          if (!child.visible) copy.remove(child);
+        copy.position.copy(focus.center).multiplyScalar(-0.001);
+      }
       // Convert linear texture samples to sRGB for glTF base color textures.
       const exported = new Map();
       function asSRGB(map) {

@@ -1,0 +1,197 @@
+nav {
+  overflow: auto;
+}
+@media (min-width: 901px) and (max-height: 860px) {
+  nav {
+    gap: 3px;
+    padding: 8px 0;
+  }
+  nav button {
+    height: clamp(46px, calc(10dvh - 12px), 66px);
+  }
+}
+@media (max-width: 680px) {
+  nav button {
+    min-width: 40px;
+  }
+}
+.photoPanel section {
+  padding: 15px 0;
+}
+.photoPanel .row strong {
+  margin: 0;
+}
+.photoPanel .row button {
+  height: 32px;
+  padding: 0 7px;
+  font-size: 12px;
+}
+.photoPanel .flex {
+  gap: 0;
+}
+.photoPanel p,
+.traceDialog p {
+  margin: 10px 0 0;
+  font-size: 12px;
+}
+.photoPanel p[role="alert"] {
+  color: #a73524;
+}
+.photoDrop,
+.dropMask {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  color: #6142cd;
+  border: 1.5px dashed #a79bde;
+  background: #f6f4ff;
+  border-radius: 13px;
+}
+.photoDrop {
+  width: 100%;
+  height: 110px;
+  margin-top: 12px;
+  font-size: 13px;
+  gap: 6px;
+}
+.photoDrop:hover {
+  background: #efebff;
+}
+.photoDrop span {
+  font-size: 11px;
+  color: var(--gray);
+}
+.photoDrop svg:not([size]) {
+  width: 24px;
+  height: 24px;
+}
+.dropMask {
+  position: fixed;
+  inset: 18px;
+  z-index: 8;
+  background: #f5f2fff2;
+  gap: 12px;
+  pointer-events: none;
+}
+.photoList {
+  display: flex;
+  gap: 7px;
+  overflow: auto;
+  padding: 6px 0 12px;
+  margin-bottom: 5px;
+}
+.photoList button {
+  position: relative;
+  width: 61px;
+  height: 57px;
+  padding: 4px;
+  border: 1px solid var(--line);
+}
+.photoList button.active {
+  border: 1.5px solid var(--purple);
+}
+.photoList img {
+  height: 100%;
+  width: 100%;
+  object-fit: contain;
+}
+.photoList svg {
+  position: absolute;
+  background: white;
+}
+.photoList small {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  border-radius: 4px;
+  padding: 1px 4px;
+  background: white;
+  font-size: 10px;
+}
+.photoPanel .primary {
+  margin-top: 12px;
+  font-size: 13px;
+}
+.photoPanel .switch {
+  margin: 12px 0;
+}
+.photoPanel input[type="color"] {
+  padding: 2px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  height: 31px;
+  cursor: pointer;
+}
+.photoPlace {
+  position: absolute;
+  top: 78px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 12px;
+  white-space: nowrap;
+  padding: 9px 14px;
+  background: #6142cd;
+  color: white;
+  border-radius: 18px;
+  pointer-events: none;
+}
+.traceShade {
+  z-index: 9;
+}
+.dialog.traceDialog {
+  width: min(690px, 95vw);
+  max-height: 95dvh;
+  padding: 18px;
+}
+.traceDialog .heading {
+  margin: 0;
+}
+.traceTools {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  margin: 8px 0;
+  flex-wrap: wrap;
+}
+.traceTools button {
+  height: 31px;
+  font-size: 12px;
+  padding: 0 7px;
+  background: #f5f5fa;
+  gap: 5px;
+}
+.traceDialog > svg {
+  display: block;
+  background-color: #f6f7fb;
+  background-image: radial-gradient(circle, #dcdde6 1px, transparent 1px);
+  background-size: 18px 18px;
+  width: 100%;
+  max-height: 57dvh;
+  border-radius: 10px;
+  touch-action: none;
+  user-select: none;
+}
+.traceDialog circle {
+  cursor: move;
+}
+.traceDialog .row {
+  margin-top: 12px;
+  font-size: 13px;
+}
+@media (max-width: 680px) {
+  .traceDialog circle {
+    r: 7px;
+  }
+  .traceTools button {
+    padding: 0 6px;
+  }
+  .photoPlace {
+    top: 60px;
+  }
+}
+@media (min-width: 901px) {
+  nav button {
+    padding: 0 2px;
+  }
+}
