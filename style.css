@@ -8,7 +8,7 @@
   /* The 60/30/10 palette applies to the controls around the neutral work area. */
   --lime: #ccff33;
   --green: #004b23;
-  --red: #d90429;
+  --cream: #fffcf2;
   --field: color-mix(in srgb, var(--lime) 28%, white);
   --hover: color-mix(in srgb, var(--lime) 62%, white);
   --line: color-mix(in srgb, var(--green) 25%, transparent);
@@ -88,14 +88,14 @@ button:disabled {
   cursor: default;
 }
 button.primary {
-  background: var(--red);
-  color: white;
+  background: var(--cream);
+  color: var(--green);
   padding: 0 19px;
   height: 39px;
   font-weight: 600;
 }
 button.primary:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--red) 85%, black);
+  background: color-mix(in srgb, var(--cream) 85%, var(--lime));
 }
 svg {
   flex: none;
@@ -192,8 +192,9 @@ header :focus-visible,
 nav .active,
 .toolbar .active,
 .toolbar .active:hover:not(:disabled) {
-  background: var(--red);
-  color: white;
+  background: var(--cream);
+  color: var(--green);
+  box-shadow: inset 0 0 0 1px var(--line);
   font-weight: 660;
 }
 .spacer {
@@ -257,8 +258,9 @@ button.float:hover:not(:disabled) {
 }
 .top button.float.active,
 .top .preset {
-  color: white;
-  background: var(--red);
+  color: var(--green);
+  background: var(--cream);
+  border-color: var(--green);
 }
 .viewgroup .dropdown > button,
 .reviewBtn {
@@ -423,15 +425,16 @@ select {
 }
 .tiles .selected i,
 .chosen {
-  outline: 2px solid var(--red);
+  outline: 2px solid var(--green);
+  box-shadow: 0 0 0 2px var(--cream);
   outline-offset: 2px;
 }
 .tiles i svg {
   position: absolute;
   right: 5px;
   top: 5px;
-  background: var(--red);
-  color: white;
+  background: var(--cream);
+  color: var(--green);
   border-radius: 50%;
   padding: 3px;
   width: 17px;
@@ -507,17 +510,17 @@ input[type="range"] {
   width: 100%;
 }
 input[type="range"]::-moz-range-thumb {
-  background: var(--red);
-  border: 2px solid white;
+  background: var(--cream);
+  border: 2px solid var(--green);
 }
 input[type="range"]::-webkit-slider-thumb {
   appearance: none;
   width: 14px;
   height: 14px;
   border-radius: 50%;
-  background: var(--red);
+  background: var(--cream);
   box-shadow:
-    0 0 0 2px white,
+    0 0 0 2px var(--green),
     0 1px 5px #2223;
 }
 .wide {
@@ -571,8 +574,8 @@ form select {
   position: fixed;
   top: 10%;
   left: 10%;
-  background: var(--red);
-  color: white;
+  background: var(--cream);
+  color: var(--green);
 }
 .full article {
   position: fixed;

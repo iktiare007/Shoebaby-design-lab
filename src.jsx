@@ -722,7 +722,7 @@ function App() {
               <svg viewBox="-10 -10 100 100" fill="currentColor">
                 {[
                   ["Y", 40, 13, "#47a17d"],
-                  ["X", 68, 53, "#e66b62"],
+                  ["X", 68, 53, "var(--green)"],
                   ["Z", 13, 56, "#6486ec"],
                 ].map(([name, x, y, c]) => (
                   <g key={name} fill={c}>

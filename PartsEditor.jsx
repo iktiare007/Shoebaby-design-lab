@@ -536,7 +536,8 @@ export function Sheet({ d, id, show, open }) {
                 points={path(line)}
                 fill={p.color}
                 fillOpacity=".22"
-                stroke="var(--red)"
+                stroke="var(--green)"
+                strokeDasharray={`${scale * 1.5} ${scale * 3}`}
                 strokeWidth={1.45 * scale}
               />
               {stitch.length > 0 && (

@@ -12,7 +12,9 @@ export function techPack(design) {
     first = false;
     doc
       .setLineDashPattern([])
-      .setDrawColor("#D90429")
+      .setFillColor("#FFFCF2")
+      .rect(12, 12, w - 24, 10, "F")
+      .setDrawColor("#004B23")
       .setLineWidth(0.5)
       .line(14, 12, w - 14, 12);
     doc
@@ -213,13 +215,13 @@ export function techPack(design) {
           round(box.w) +
           " x " +
           round(box.h) +
-          " mm     /     1:1     /     solid cut, red finish, dashed stitch",
+          " mm     /     1:1     /     solid cut, dotted finish, dashed stitch",
         14,
         53,
         9,
       );
       for (const [path, color, dash] of [
-        [line, "#D90429", []],
+        [line, "#004B23", [0.4, 0.8]],
         [cut, "#202126", []],
         ...(p.path.holes || []).map((h) => [h, "#202126", []]),
         [stitch, "#575866", [1, 1]],

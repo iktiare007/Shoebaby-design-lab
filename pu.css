@@ -7,8 +7,8 @@ nav .puEntry:hover {
   filter: brightness(1.16);
 }
 .launchPu button:first-child {
-  background: var(--red);
-  color: white;
+  background: var(--cream);
+  color: var(--green);
   font-weight: 650;
 }
 .launchPu button:first-child:hover {
@@ -128,9 +128,9 @@ main.puStudio {
 .puTemplates button.active,
 .puFinishes button.active,
 .puLayers button.active {
-  border: 1px solid var(--red);
-  box-shadow: 0 0 0 1px var(--red);
-  background: var(--field);
+  border: 1px solid var(--green);
+  box-shadow: 0 0 0 1px var(--green);
+  background: var(--cream);
   color: var(--green);
 }
 .puFinishes button {
@@ -413,8 +413,8 @@ main.puStudio {
   background: var(--field);
 }
 .puTools button.active {
-  background: var(--red);
-  color: white;
+  background: var(--cream);
+  color: var(--green);
 }
 nav button.puEntry {
   white-space: nowrap;
@@ -434,10 +434,10 @@ button.puMaterial {
   font-size: 12px;
 }
 
-button.puMaterial:hover {
+button.puMaterial:not(.active):hover {
   filter: brightness(1.13);
 }
 button.puMaterial.active {
-  background: var(--red);
-  color: white;
+  background: var(--cream);
+  color: var(--green);
 }
