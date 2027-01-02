@@ -536,7 +536,7 @@ export function TraceEditor({ p, save, cancel }) {
             clipPath="url(#photoClip)"
           />
           <path d={all} stroke="white" strokeWidth="4" fill="none" />
-          <path d={all} stroke="#673ef0" strokeWidth="2" fill="none" />
+          <path d={all} stroke="var(--red)" strokeWidth="2" fill="none" />
           {loops.map((loop, k) => (
             <g key={k}>
               {loop.map((pt, i) => {
@@ -569,9 +569,9 @@ export function TraceEditor({ p, save, cancel }) {
                     cx={cx}
                     cy={cy}
                     r={selected ? 6 : 4.5}
-                    stroke="#673ef0"
+                    stroke="var(--red)"
                     strokeWidth="2"
-                    fill={selected ? "#673ef0" : "white"}
+                    fill={selected ? "var(--red)" : "white"}
                     onPointerDown={(e) => {
                       svg.current.setPointerCapture(e.pointerId);
                       drag.current = { before: loops, index: i, loop: k };

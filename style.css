@@ -5,11 +5,20 @@
   font:
     14px "Inter Variable",
     sans-serif;
-  color: #21212b;
-  --purple: #7048ed;
-  --light: #f0ecff;
-  --line: #e7e7ed;
-  --gray: #666776;
+  /* The 60/30/10 palette applies to the controls around the neutral work area. */
+  --lime: #ccff33;
+  --green: #004b23;
+  --red: #d90429;
+  --field: color-mix(in srgb, var(--lime) 28%, white);
+  --hover: color-mix(in srgb, var(--lime) 62%, white);
+  --line: color-mix(in srgb, var(--green) 25%, transparent);
+  --muted: color-mix(in srgb, var(--green) 86%, black);
+  --paper: #f7f9f6;
+  --dots: color-mix(in srgb, var(--green) 15%, transparent);
+  color: var(--green);
+  background: var(--paper);
+  scrollbar-color: var(--green) transparent;
+  scrollbar-width: thin;
   --pad: 24px;
 }
 main {
@@ -24,7 +33,7 @@ input,
 select {
   font: inherit;
   color: inherit;
-  accent-color: var(--purple);
+  accent-color: var(--green);
 }
 button,
 select,
@@ -62,26 +71,31 @@ button {
   transition: background 0.14s;
   flex-shrink: 0;
 }
-button:hover {
-  background: #f4f4f8;
+button:where(:hover:not(:disabled)) {
+  background-color: var(--hover);
 }
 button.active {
-  background: var(--light);
-  color: var(--purple);
+  background-color: var(--green);
+  color: var(--lime);
+}
+:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 3px white;
 }
 button:disabled {
   opacity: 0.4;
   cursor: default;
 }
 button.primary {
-  background: var(--purple);
+  background: var(--red);
   color: white;
   padding: 0 19px;
   height: 39px;
   font-weight: 600;
 }
-.primary:hover {
-  background: #5834d5;
+button.primary:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--red) 85%, black);
 }
 svg {
   flex: none;
@@ -93,14 +107,15 @@ button svg:not([size]) {
 }
 header {
   grid-column: 1/-1;
-  border-bottom: 1px solid var(--line);
+  background: var(--green);
+  color: var(--lime);
   padding: 0 24px;
   justify-content: space-between;
   position: relative;
 }
 .brand {
   gap: 12px;
-  font-weight: 710;
+  font-weight: 760;
   letter-spacing: -0.65px;
   font-size: 19px;
 }
@@ -126,7 +141,7 @@ header {
 .project span {
   gap: 6px;
   font-size: 12px;
-  color: #818291;
+  color: var(--field);
 }
 .actions {
   gap: 3px;
@@ -140,8 +155,9 @@ em {
 }
 nav {
   flex-direction: column;
+  background: var(--lime);
   border-right: 1px solid var(--line);
-  padding: 20px 0 16px;
+  padding: 14px 0 16px;
   gap: 8px;
 }
 nav button {
@@ -150,7 +166,8 @@ nav button {
   flex-direction: column;
   font-size: 11.5px;
   gap: 7px;
-  color: #5e6171;
+  color: var(--green);
+  font-weight: 610;
   border-radius: 12px;
 }
 nav button svg:not([size]) {
@@ -158,20 +175,42 @@ nav button svg:not([size]) {
   height: 23px;
   stroke-width: 1.7;
 }
-nav .active {
-  font-weight: 620;
+header em,
+.toolbar em {
+  background: rgb(255 255 255 / 30%);
+}
+header button:hover:not(:disabled),
+.toolbar button:hover:not(:disabled) {
+  background-color: rgb(255 255 255 / 12%);
+}
+header :focus-visible,
+.toolbar :focus-visible,
+.contour :focus-visible {
+  outline-color: var(--lime);
+  box-shadow: none;
+}
+nav .active,
+.toolbar .active,
+.toolbar .active:hover:not(:disabled) {
+  background: var(--red);
+  color: white;
+  font-weight: 660;
 }
 .spacer {
   flex: 1;
 }
 article {
-  background: #f6f7fb;
+  background: var(--paper);
   position: relative;
   overflow: hidden;
   isolation: isolate;
 }
 article.grid {
-  background-image: radial-gradient(circle, #dcdde6 0.82px, transparent 1px);
+  background-image: radial-gradient(
+    circle,
+    var(--dots) 0.82px,
+    transparent 1px
+  );
   background-position: center;
   background-size: 21px 21px;
 }
@@ -203,21 +242,28 @@ canvas {
 }
 .float,
 .dialog {
-  background: white;
+  background: var(--lime);
   border-radius: 10px;
-  box-shadow:
-    0 2px 6px #24243c08,
-    0 1px 2px #24243c05;
-  border: 1px solid #e5e5eb;
+  box-shadow: 0 2px 6px rgb(0 75 35 / 8%);
+  border: 1px solid var(--line);
 }
 .top button {
   font-size: 13px;
-  height: 38px;
+  height: 40px;
   padding: 0 10px;
 }
-.top .active {
-  color: #514469;
-  background: white;
+button.float:hover:not(:disabled) {
+  filter: brightness(0.94);
+}
+.top button.float.active,
+.top .preset {
+  color: white;
+  background: var(--red);
+}
+.viewgroup .dropdown > button,
+.reviewBtn {
+  background: var(--green);
+  color: var(--lime);
 }
 .dropdown > button {
   padding: 0 13px;
@@ -248,9 +294,9 @@ canvas {
   padding: 6px;
   border-radius: 14px;
   gap: 3px;
-  box-shadow:
-    0 3px 12px #2222440b,
-    0 2px 4px #26265105;
+  background: var(--green);
+  color: var(--lime);
+  box-shadow: 0 5px 16px rgb(0 75 35 / 15%);
 }
 .toolbar button {
   font-size: 13px;
@@ -267,6 +313,11 @@ canvas {
   font-size: 11px;
   font-weight: 650;
 }
+.panel,
+.studioSide {
+  background: var(--lime);
+  scrollbar-width: thin;
+}
 .panel {
   min-height: 0;
   overflow: auto;
@@ -279,14 +330,14 @@ aside {
   margin-top: 19px;
 }
 .heading button {
-  color: var(--gray);
+  color: var(--muted);
   margin-right: -8px;
 }
 h2 {
   font-size: 19px;
   margin: 0;
   letter-spacing: -0.55px;
-  font-weight: 680;
+  font-weight: 750;
 }
 section {
   padding: 21px 0 23px;
@@ -298,7 +349,7 @@ section:last-child {
 strong {
   display: block;
   letter-spacing: -0.23px;
-  font-weight: 620;
+  font-weight: 660;
   margin-bottom: 14px;
   font-size: 14px;
 }
@@ -314,18 +365,18 @@ strong {
 }
 .select.padded svg:first-child {
   left: 13px;
-  color: #57596a;
+  color: var(--green);
 }
 select,
 .border,
 .hex,
 form input {
   border-radius: 9px;
-  border: 1px solid #dedee6;
+  border: 1px solid var(--line);
   height: 40px;
   padding: 0 12px;
   font-size: 13px;
-  background: white;
+  background: var(--field);
 }
 select,
 form input {
@@ -350,8 +401,8 @@ select {
   height: auto;
   padding: 0;
   font-size: 12px;
-  font-weight: 480;
-  color: #494957;
+  font-weight: 560;
+  color: var(--green);
 }
 .tiles i {
   display: block;
@@ -367,19 +418,19 @@ select {
   filter: brightness(1.07);
 }
 .tiles button.selected {
-  color: var(--purple);
+  color: var(--green);
   font-weight: 630;
 }
 .tiles .selected i,
 .chosen {
-  outline: 2px solid var(--purple);
+  outline: 2px solid var(--red);
   outline-offset: 2px;
 }
-.tiles svg:not([size]) {
+.tiles i svg {
   position: absolute;
   right: 5px;
   top: 5px;
-  background: var(--purple);
+  background: var(--red);
   color: white;
   border-radius: 50%;
   padding: 3px;
@@ -424,17 +475,19 @@ select {
   min-width: 0;
   font-size: 13px;
   font-weight: 500;
+  background: transparent;
 }
 .range {
   display: block;
   margin: 12px 0 16px;
   font-size: 13px;
-  color: #525460;
+  color: var(--muted);
 }
 .range output {
   font-size: 12px;
   font-weight: 510;
-  color: #373846;
+  color: var(--green);
+  background: var(--field);
   padding: 4px 7px;
   border: 1px solid var(--line);
   border-radius: 6px;
@@ -445,20 +498,24 @@ input[type="range"] {
   appearance: none;
   background: linear-gradient(
     to right,
-    var(--purple) var(--fill),
-    #e8e8ee var(--fill)
+    var(--green) var(--fill),
+    var(--line) var(--fill)
   );
   height: 4px;
   border-radius: 6px;
   margin: 13px 0 6px;
   width: 100%;
 }
+input[type="range"]::-moz-range-thumb {
+  background: var(--red);
+  border: 2px solid white;
+}
 input[type="range"]::-webkit-slider-thumb {
   appearance: none;
   width: 14px;
   height: 14px;
   border-radius: 50%;
-  background: var(--purple);
+  background: var(--red);
   box-shadow:
     0 0 0 2px white,
     0 1px 5px #2223;
@@ -479,14 +536,14 @@ input[type="range"]::-webkit-slider-thumb {
 p {
   font-size: 13px;
   line-height: 1.6;
-  color: var(--gray);
+  color: var(--muted);
 }
 .shade {
   position: fixed;
   inset: 0;
   display: grid;
   place-items: center;
-  background: #23223950;
+  background: rgb(0 38 18 / 48%);
   z-index: 5;
 }
 .dialog {
@@ -514,7 +571,8 @@ form select {
   position: fixed;
   top: 10%;
   left: 10%;
-  background: #ffe0da;
+  background: var(--red);
+  color: white;
 }
 .full article {
   position: fixed;
@@ -523,6 +581,29 @@ form select {
 }
 .mobile {
   display: none;
+}
+@media (min-width: 901px) {
+  header {
+    padding-right: 0;
+  }
+  header .actions {
+    height: 100%;
+    gap: 6px;
+  }
+  header .actions em {
+    display: none;
+  }
+  header .actions .primary {
+    height: 100%;
+    min-width: clamp(136px, 13.5vw, 192px);
+    border-radius: 0;
+    font-size: 15px;
+    margin-left: 14px;
+    outline-offset: -5px;
+  }
+  nav button {
+    width: calc(100% - 12px);
+  }
 }
 @media (max-height: 810px) {
   section {
@@ -587,7 +668,6 @@ form select {
     flex-direction: row;
     justify-content: space-around;
     border-top: 1px solid var(--line);
-    background: white;
     z-index: 2;
   }
   nav button {
@@ -608,7 +688,6 @@ form select {
     bottom: 74px;
     top: 60px;
     width: 304px;
-    background: white;
     z-index: 1;
     box-shadow: -4px 0 20px #0001;
   }
@@ -623,6 +702,26 @@ form select {
   }
 }
 @media (max-width: 680px) {
+  nav {
+    padding: 6px 5px;
+    gap: 2px;
+    scroll-padding-inline: 5px;
+    border-right: 0;
+  }
+  nav button {
+    flex: 1 0 46px;
+  }
+  .toolbar,
+  .viewgroup .dropdown > button {
+    background: var(--lime);
+    color: var(--green);
+  }
+  .toolbar em {
+    background: var(--line);
+  }
+  .toolbar :focus-visible {
+    outline-color: var(--green);
+  }
   .brand {
     font-size: 0;
     gap: 0;
@@ -673,7 +772,7 @@ form select {
   .panel .heading {
     position: sticky;
     top: 0;
-    background: white;
+    background: var(--lime);
     z-index: 1;
     padding: 4px 0;
   }
@@ -705,7 +804,7 @@ article {
   transform: translate(-50%, -50%);
   width: min(100%, 131.72cqh);
   text-align: center;
-  color: var(--gray);
+  color: var(--muted);
 }
 nav {
   overflow: auto;

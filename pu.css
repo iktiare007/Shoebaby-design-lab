@@ -1,12 +1,18 @@
-nav .puEntry,
-.launchPu button:first-child {
-  background: #efeaff;
-  color: #663bd9;
-  font-weight: 630;
+nav .puEntry {
+  background: var(--green);
+  color: var(--lime);
+  font-weight: 690;
 }
-nav .puEntry:hover,
+nav .puEntry:hover {
+  filter: brightness(1.16);
+}
+.launchPu button:first-child {
+  background: var(--red);
+  color: white;
+  font-weight: 650;
+}
 .launchPu button:first-child:hover {
-  background: #e3d9ff;
+  filter: brightness(0.92);
 }
 .launchPu {
   margin: 15px 0 0;
@@ -19,7 +25,7 @@ main.puStudio {
   grid-template-rows: 68px minmax(0, 1fr) clamp(185px, 28vh, 320px);
 }
 .puHeader .brand svg {
-  color: var(--purple);
+  color: var(--lime);
   width: 23px;
 }
 .puHeader .primary span {
@@ -64,7 +70,7 @@ main.puStudio {
 }
 .puPanel .row button {
   font-size: 12px;
-  color: var(--purple);
+  color: var(--green);
   gap: 5px;
 }
 .puPanel .row button svg {
@@ -100,7 +106,7 @@ main.puStudio {
   padding: 3px 1px 8px;
   font-size: 11px;
   border: 1px solid var(--line);
-  background: #f8f8fb;
+  background: var(--field);
 }
 .puTemplates img {
   width: 100%;
@@ -119,12 +125,13 @@ main.puStudio {
   font-size: 11px;
   padding: 0 7px;
 }
-.puTemplates .active,
-.puFinishes .active,
-.puLayers .active {
-  border: 1px solid var(--purple);
-  box-shadow: 0 0 0 0.5px var(--purple);
-  background: #f3f0ff;
+.puTemplates button.active,
+.puFinishes button.active,
+.puLayers button.active {
+  border: 1px solid var(--red);
+  box-shadow: 0 0 0 1px var(--red);
+  background: var(--field);
+  color: var(--green);
 }
 .puFinishes button {
   padding: 0 2px;
@@ -170,7 +177,7 @@ main.puStudio {
   width: 32px;
   height: 30px;
   border: 0;
-  background: #eeedf4;
+  background: var(--field);
   border-radius: 6px;
 }
 .puColors {
@@ -202,9 +209,11 @@ main.puStudio {
   max-width: 83%;
   word-break: break-word;
   text-align: left;
-  color: var(--gray);
+  color: var(--muted);
 }
 .contour {
+  background: var(--green);
+  color: var(--lime);
   display: flex;
   flex-direction: column;
   border-top: 1px solid var(--line);
@@ -220,20 +229,24 @@ main.puStudio {
   min-height: 20px;
 }
 .contourTitle span {
-  color: #797885;
+  color: var(--field);
   font-size: 12px;
+}
+.contourTitle input {
+  accent-color: var(--lime);
 }
 .contourTitle .check {
   margin: 0 0 0 auto;
   font-size: 12px;
 }
 .board {
-  border: 1px solid #e2e2ec;
+  border: 1px solid var(--line);
   border-radius: 10px;
   flex: 1;
   background:
-    radial-gradient(circle, #dedee8 0.85px, transparent 1px) center/16px 16px,
-    #fbfbfe;
+    radial-gradient(circle, var(--dots) 0.85px, transparent 1px) center/16px
+      16px,
+    var(--paper);
   position: relative;
   min-height: 0;
 }
@@ -246,7 +259,7 @@ main.puStudio {
 }
 .board circle:hover,
 .board circle:focus {
-  fill: #e3d9ff;
+  fill: var(--lime);
   outline: none;
   stroke-width: 4;
 }
@@ -254,7 +267,7 @@ main.puStudio {
   position: absolute;
   top: 10px;
   left: 12px;
-  color: #9090a2;
+  color: var(--muted);
   font-weight: 600;
   font-size: 10px;
   letter-spacing: 1px;
@@ -397,11 +410,11 @@ main.puStudio {
   height: 40px;
   object-fit: contain;
   border-radius: 7px;
-  background: #f4f4f9;
+  background: var(--field);
 }
 .puTools button.active {
-  background: var(--light);
-  color: var(--purple);
+  background: var(--red);
+  color: white;
 }
 nav button.puEntry {
   white-space: nowrap;
@@ -414,7 +427,17 @@ nav button.puEntry {
   }
 }
 button.puMaterial {
+  background: var(--green);
+  color: var(--lime);
   margin-top: 14px;
   height: 34px;
   font-size: 12px;
+}
+
+button.puMaterial:hover {
+  filter: brightness(1.13);
+}
+button.puMaterial.active {
+  background: var(--red);
+  color: white;
 }

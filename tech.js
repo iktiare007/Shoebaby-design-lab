@@ -12,11 +12,11 @@ export function techPack(design) {
     first = false;
     doc
       .setLineDashPattern([])
-      .setDrawColor("#6D4AE5")
+      .setDrawColor("#D90429")
       .setLineWidth(0.5)
       .line(14, 12, w - 14, 12);
     doc
-      .setTextColor("#6942D8")
+      .setTextColor("#004B23")
       .setFontSize(9)
       .setFont("helvetica", "bold")
       .text("SHOE BABY    /    DESIGN LAB", 14, 19);
@@ -213,13 +213,13 @@ export function techPack(design) {
           round(box.w) +
           " x " +
           round(box.h) +
-          " mm     /     1:1     /     solid cut, purple finish, dashed stitch",
+          " mm     /     1:1     /     solid cut, red finish, dashed stitch",
         14,
         53,
         9,
       );
       for (const [path, color, dash] of [
-        [line, "#7048ED", []],
+        [line, "#D90429", []],
         [cut, "#202126", []],
         ...(p.path.holes || []).map((h) => [h, "#202126", []]),
         [stitch, "#575866", [1, 1]],

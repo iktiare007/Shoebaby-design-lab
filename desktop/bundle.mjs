@@ -53,6 +53,7 @@ if (scripts.length !== 1 || !css || bundle.output.length !== 2)
 const js = scripts[0].code.replace(/<\/script/gi, "<\\/script");
 const html = `<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#004B23">
 <title>Shoe Baby Design Lab</title><link rel="icon"><style>${css.source}</style></head>
 <body style="margin:0"><div id="root"></div>
 <script>window.images=${JSON.stringify(files)};

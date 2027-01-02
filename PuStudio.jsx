@@ -239,7 +239,7 @@ export function Contour({ studio, length }) {
               x2={i * 125}
               y1="8"
               y2="163"
-              stroke="#d3d3df"
+              stroke="var(--line)"
               strokeDasharray="4 5"
             />
           ))}
@@ -251,7 +251,7 @@ export function Contour({ studio, length }) {
                 .join(" ")}
               fill={p.color}
               fillOpacity={active === p ? 0.47 : 0.1}
-              stroke={active === p ? "#7048ed" : "#b4a9cb"}
+              stroke={active === p ? "var(--red)" : "var(--green)"}
               strokeWidth={active === p ? 2 : 1}
               style={{ cursor: active === p ? "move" : "pointer" }}
               onPointerDown={(e) => (active === p ? begin(e) : studio.pick(i))}
@@ -284,7 +284,7 @@ export function Contour({ studio, length }) {
                 cy={8 + 168 * v}
                 r="6.5"
                 fill="white"
-                stroke="#7048ed"
+                stroke="var(--red)"
                 strokeWidth="2.5"
                 style={{ cursor: "ns-resize" }}
               />

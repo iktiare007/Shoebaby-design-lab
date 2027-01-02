@@ -529,21 +529,21 @@ export function Sheet({ d, id, show, open }) {
               <polygon
                 points={path(cut)}
                 fill="white"
-                stroke="#262633"
+                stroke="var(--green)"
                 strokeWidth={1.6 * scale}
               />
               <polygon
                 points={path(line)}
                 fill={p.color}
                 fillOpacity=".22"
-                stroke="#7048ed"
+                stroke="var(--red)"
                 strokeWidth={1.45 * scale}
               />
               {stitch.length > 0 && (
                 <polygon
                   points={path(stitch)}
                   fill="none"
-                  stroke="#6c6171"
+                  stroke="var(--muted)"
                   strokeWidth={1.15 * scale}
                   strokeDasharray={[scale * 4, scale * 4].join(" ")}
                 />
@@ -554,10 +554,10 @@ export function Sheet({ d, id, show, open }) {
                 }
                 textAnchor="middle"
                 fontSize={14}
-                fill="#505163"
+                fill="var(--green)"
               >
                 <path
-                  stroke="#818397"
+                  stroke="var(--green)"
                   d={
                     "M0 " +
                     (h / scale + 13) +
