@@ -1,5 +1,13 @@
+import { nearby, sizeLabel, selectedSize } from "./sizing.js";
 import { outline, puLabel } from "./pu.js";
-import { library, halfWidth, centerline, round, grade } from "./workshop.js";
+import {
+  library,
+  halfWidth,
+  centerline,
+  round,
+  grade,
+  applySize,
+} from "./workshop.js";
 import { materials } from "./design.js";
 
 const samples = (n, fn) => Array.from({ length: n }, (_, i) => fn(i / n));
@@ -183,7 +191,14 @@ export function bill(d, set = pieces(d)) {
 }
 export const total = (rows) => rows.reduce((sum, row) => sum + row.cost, 0);
 export function sizes(d) {
-  return d.run ? [-1, 0, 1].map((n) => (n ? grade(d, n) : d)) : [d];
+  if (!d.run) return [d];
+  if (selectedSize(d))
+    return nearby(d).map(({ code }) =>
+      code === d.sizing.code
+        ? d
+        : applySize(d, { sizing: { ...d.sizing, code } }),
+    );
+  return [-1, 0, 1].map((n) => (n ? grade(d, n) : d));
 }
 export function dxf(design) {
   let data =
@@ -208,6 +223,10 @@ export function dxf(design) {
           p.number +
           "_X" +
           p.count +
+          (sizeLabel(d)
+            ? "_" +
+              sizeLabel(d).replaceAll(" ", "_").replace(/\.$/, "").toUpperCase()
+            : "") +
           "\n100\nAcDbPolyline\n90\n" +
           path.length +
           "\n70\n1\n";

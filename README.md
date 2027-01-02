@@ -50,3 +50,13 @@ Add a PNG, JPEG or WebP graphic under **Panel artwork**. A transparent PNG works
 **Apply to footwear** updates the project. The back arrow discards draft edits. On open footwear the panels replace the strap assembly, and **Remove PU upper** restores it. On a closed shoe the panels overlay the existing shell. **Save upper** stores a reusable design in this browser. To use a PU bottom as well, open **Materials**, select the midsole or outsole, and choose **Polyurethane (PU)**.
 
 Panel shapes scale with the last. Review cut drafts and validate physical fit, especially for overlapping layers. Material estimates exclude artwork printing. Browser storage is limited, particularly for projects with artwork.
+
+## Bangladesh sizing for PU footwear
+
+Choose Women's PU, Kids' PU or Toddler PU in **PU Studio** or **Category presets**. The size picker is in **PU Studio** and **Last**. Choose a size to resize the last, upper and patterns. The smaller number on each button is foot length in millimeters. The app adds the project's allowance once. Verify width, girth and physical fit on the intended last.
+
+**Factory** accepts size codes and corresponding foot lengths from your Bangladesh supplier. Paste one pair per line in ascending foot length, with a comma, space or tab between columns. Both Bangla and English digits work. Use foot length in mm, excluding any allowance. The chart is stored with this project. Choose a code after saving the chart. In Studio, choose **Apply to footwear** to commit changes. Duplicate your project before switching categories.
+
+**EU** and **UK** are estimated guides. No Bangladesh national standard or manufacturer chart has been verified for these conversions. The EU estimate uses (size − 2) × 20/3 mm. The UK estimate uses (size + 23) × 25.4/3 mm for adult numbering and (size + 10) × 25.4/3 mm for child numbers marked C. These are starting points for design. Use the Factory tab for a verified supplier chart.
+
+With a size selected, **Last → Size grading** uses up to three consecutive chart entries, including the selected size. PDF, DXF and design review distinguish estimated and factory sizes. **Use mm** keeps the dimensions and returns to manual grading.

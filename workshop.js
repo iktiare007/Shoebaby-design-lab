@@ -1,3 +1,4 @@
+import { chart } from "./sizing.js";
 import { upperTemplate, puArc, profile } from "./pu.js";
 import { create, materials, styles } from "./design.js";
 
@@ -126,6 +127,7 @@ export const extras = {
   grip: true,
   mirror: false,
   pu: null,
+  sizing: null,
 };
 export const restoreDesign = (d) => ({
   ...extras,
@@ -215,8 +217,9 @@ export function replaceCategory(d, cat) {
 }
 export function studioPreview(d, draft) {
   if (!draft) return d;
-  const { fit, ...pu } = draft;
-  return { ...(fit ? replaceCategory(d, fit) : d), pu };
+  const { fit, sizeChoice, ...pu } = draft;
+  const base = { ...(fit ? replaceCategory(d, fit) : d), pu };
+  return sizeChoice ? applySize(base, sizeChoice) : base;
 }
 export function changeStyle(d, style) {
   const s = preset(d.category, style);
@@ -230,8 +233,21 @@ export function changeStyle(d, style) {
   };
 }
 export function grade(d, n) {
-  const length = round(d.length + n * d.step),
-    r = length / d.length;
+  return resizeLast(d, round(d.length + n * d.step));
+}
+export function applySize(d, { sizing, foot }) {
+  const rows = chart({ ...d, sizing });
+  const row = rows.find((r) => r.code === sizing.code);
+  const length = round((row?.foot ?? foot ?? d.length - d.room) + d.room);
+  const resized = length === d.length ? d : resizeLast(d, length);
+  return {
+    ...resized,
+    sizing,
+    run: row && rows.length > 1 ? d.run : false,
+  };
+}
+function resizeLast(d, length) {
+  const r = length / d.length;
   const adjust = (v) => round(v * r);
   const edits = Object.fromEntries(
     Object.entries(d.edits).map(([key, edit]) => [

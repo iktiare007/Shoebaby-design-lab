@@ -1,3 +1,5 @@
+import { SizePicker } from "./SizePicker";
+import { nearby, sizeLabel } from "./sizing";
 import React from "react";
 import {
   ChevronDown,
@@ -27,6 +29,7 @@ import {
   setEdit,
   sizePart,
   grade,
+  applySize,
   preset,
 } from "./workshop";
 import { pieces, bill, total, sizes } from "./patterns";
@@ -102,12 +105,30 @@ export function LastFields({ d, update }) {
       set={(v) => update({ [key]: round(v) })}
     />
   );
+  const runRows = nearby(d);
   const resize = (length, room) => {
     const g = grade(d, (length - d.length) / d.step);
-    update({ length: g.length, room, straps: g.straps, edits: g.edits });
+    update({
+      length: g.length,
+      room: round(room),
+      straps: g.straps,
+      edits: g.edits,
+      ...(d.sizing && room === d.room
+        ? { sizing: { ...d.sizing, code: null }, run: false }
+        : {}),
+    });
   };
   return (
     <>
+      {puCategories.includes(d.category) && (
+        <section>
+          <SizePicker
+            key={d.category}
+            d={d}
+            choose={(choice) => update(applySize(d, choice))}
+          />
+        </section>
+      )}
       <section>
         <strong>Fit measurements</strong>
         <Field
@@ -139,30 +160,55 @@ export function LastFields({ d, update }) {
       </section>
       <section>
         <strong>Size grading</strong>
-        {number("Size step", "step", 1, 10)}
-        <div className="flex grades">
-          {[-1, 0, 1].map((n) => (
-            <Btn
-              key={n}
-              active={!n}
-              className="wide border"
-              disabled={
-                d.length + n * d.step < 85 || d.length + n * d.step > 355
-              }
-              onClick={() => n && update(grade(d, n))}
-            >
-              {round(d.length + n * d.step)}
-            </Btn>
-          ))}
-        </div>
-        <label className="check">
-          <input
-            type="checkbox"
-            checked={!!d.run}
-            onChange={() => update({ run: !d.run })}
-          />
-          Export all three sizes
-        </label>
+        {runRows.length ? (
+          <div className="flex grades bdGrades">
+            {runRows.map(({ code, foot }) => (
+              <button
+                className={
+                  "wide border" + (code === d.sizing.code ? " active" : "")
+                }
+                key={code}
+                onClick={() =>
+                  update(applySize(d, { sizing: { ...d.sizing, code } }))
+                }
+              >
+                <b>{code}</b>
+                <span>{foot} mm</span>
+              </button>
+            ))}
+          </div>
+        ) : (
+          <>
+            {number("Size step", "step", 1, 10)}
+            <div className="flex grades">
+              {[-1, 0, 1].map((n) => (
+                <Btn
+                  key={n}
+                  active={!n}
+                  className="wide border"
+                  disabled={
+                    d.length + n * d.step < 85 || d.length + n * d.step > 355
+                  }
+                  onClick={() => n && update(grade(d, n))}
+                >
+                  {round(d.length + n * d.step)}
+                </Btn>
+              ))}
+            </div>
+          </>
+        )}
+        {runRows.length !== 1 && (
+          <label className="check">
+            <input
+              type="checkbox"
+              checked={!!d.run}
+              onChange={() => update({ run: !d.run })}
+            />
+            {runRows.length === 2
+              ? "Export both sizes"
+              : "Export all three sizes"}
+          </label>
+        )}
         <p>
           Adjacent sizes scale the width, girth, upper and instep
           proportionally. Fine-tune each size in a duplicate project.
@@ -581,6 +627,7 @@ export function Review({ d, download }) {
         return (
           <details key={g.length} open={g === d}>
             <summary>
+              {sizeLabel(g) && sizeLabel(g) + " · "}
               {g.length} mm · Bill of materials <b>${total(rows).toFixed(2)}</b>
             </summary>
             <table>

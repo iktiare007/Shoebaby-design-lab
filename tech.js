@@ -1,3 +1,4 @@
+import { sizeLabel } from "./sizing.js";
 import { puLabel } from "./pu.js";
 import { jsPDF } from "jspdf";
 import { pieces, bill, sizes, total } from "./patterns.js";
@@ -34,6 +35,7 @@ export function techPack(design) {
       rows = bill(d, set);
     const label =
       d.category +
+      (sizeLabel(d) ? " / " + sizeLabel(d) : "") +
       "   /   " +
       (d.pu
         ? "PU " +
@@ -60,7 +62,7 @@ export function techPack(design) {
       ["Toe spring", d.spring],
       ["Heel rise", d.heel],
       ["Pitch profile", d.pitch],
-      ["Size step", d.step],
+      sizeLabel(d) ? ["Size guide", sizeLabel(d)] : ["Size step", d.step],
     ];
     list.forEach(([k, v], i) => {
       const x = 14 + 94 * (i % 2),

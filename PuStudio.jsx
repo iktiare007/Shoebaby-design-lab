@@ -1,3 +1,4 @@
+import { SizePicker } from "./SizePicker";
 import React, { useState, useRef } from "react";
 import {
   ArrowLeft,
@@ -75,8 +76,13 @@ export function useStudio() {
       group,
     );
   }
-  function load(next, fit = draft.fit) {
-    change({ ...next, fit });
+  function load(next, fit) {
+    const keep = fit === undefined;
+    change({
+      ...next,
+      fit: keep ? draft.fit : fit,
+      sizeChoice: keep ? draft.sizeChoice : null,
+    });
     select(0);
     setMirror(false);
   }
@@ -562,6 +568,13 @@ export function StudioPanel({ studio, d, original }) {
         ) : (
           <p>Choose a preset to change the upper, sole and size.</p>
         )}
+        <SizePicker
+          key={d.category}
+          d={d}
+          choose={(sizeChoice) => change({ ...draft, sizeChoice })}
+        />
+      </section>
+      <section>
         <strong>Upper templates</strong>
         <div className="puTemplates">
           {templatesPU.map((name, i) => (

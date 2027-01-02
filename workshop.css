@@ -356,3 +356,95 @@
     display: none;
   }
 }
+.bdSize {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.bdSize .row {
+  margin-bottom: 10px;
+  min-height: 21px;
+}
+.bdSize .row strong,
+.bdSize .switch {
+  margin: 0;
+}
+.bdSize .row button {
+  height: 21px;
+}
+.bdSize .switch button {
+  height: 28px;
+}
+.bdSize .bdGrid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 5px;
+  margin-top: 10px;
+}
+.bdGrid button {
+  height: auto;
+  min-height: 44px;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+  border: 1px solid var(--line);
+  padding: 5px 2px;
+}
+.bdGrid b {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  font-weight: 620;
+  font-size: 13px;
+}
+.bdGrid small {
+  color: var(--gray);
+  font-size: 10px;
+}
+.bdGrid button.active {
+  border-color: var(--purple);
+}
+.bdGrid .active small {
+  color: var(--purple);
+}
+.bdSize p {
+  margin: 9px 0;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.bdTotal {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: var(--light);
+  color: #5032bb;
+  padding: 9px;
+  border-radius: 8px;
+  margin-top: 10px;
+}
+.factoryEdit {
+  margin-top: 10px;
+  line-height: 1.5;
+}
+.factoryEdit textarea {
+  font: 13px/1.6 monospace;
+  display: block;
+  width: 100%;
+  resize: vertical;
+  border: 1px solid #dedee6;
+  border-radius: 8px;
+  padding: 8px;
+  margin: 8px 0;
+}
+.factoryEdit p {
+  color: #a33123;
+}
+.bdGrades button {
+  flex-direction: column;
+  min-width: 0;
+  gap: 2px;
+  padding: 5px 2px;
+  height: auto;
+  overflow-wrap: anywhere;
+}
+.bdGrades button span {
+  font-size: 11px;
+}

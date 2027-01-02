@@ -1,3 +1,4 @@
+import { sizeLabel, nearby } from "./sizing";
 import {
   useStudio,
   StudioHeader,
@@ -182,7 +183,11 @@ function App() {
   }
   function leaveStudio(apply = false) {
     if (apply) {
-      update(studio.draft.fit ? preview : { pu: preview.pu });
+      update(
+        studio.draft.fit || studio.draft.sizeChoice
+          ? preview
+          : { pu: preview.pu },
+      );
       if (studio.draft.fit) setPart(0);
       pick("pu0");
     }
@@ -290,7 +295,7 @@ function App() {
         setFull(false);
         open(false);
       }
-      if (modal || /INPUT|SELECT/.test(e.target.tagName)) return;
+      if (modal || /INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return;
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "z") {
         e.preventDefault();
         if (editing) e.shiftKey ? studio.redo() : studio.undo();
@@ -434,7 +439,13 @@ function App() {
         blob = await new Promise((resolve) => c.toBlob(resolve));
       } else if (ext === "glb") blob = await api.current.file();
       else blob = new Blob([JSON.stringify(d)], { type: "application/json" });
-      download(blob, d.name + "." + ext);
+      download(
+        blob,
+        d.name +
+          (sizeLabel(d) ? " - " + sizeLabel(d).replace(/\.$/, "") : "") +
+          "." +
+          ext,
+      );
       setModal("");
     } catch (e) {
       console.error(e);
@@ -768,10 +779,12 @@ function App() {
                   </Btn>
                 ))}
                 <p>
-                  PDF and DXF include{" "}
-                  {d.run ? "three graded sizes" : "the current size"} in mm.
-                  Print at actual size and verify draft patterns before cutting.
-                  PNG and GLB use the 3D view.
+                  {sizeLabel(d) && <b>{sizeLabel(d)} · </b>}PDF and DXF include{" "}
+                  {d.run
+                    ? (nearby(d).length || 3) + " graded sizes"
+                    : "the current size"}{" "}
+                  in mm. Print at actual size and verify draft patterns before
+                  cutting. PNG and GLB use the 3D view.
                 </p>
                 {sketch && (
                   <p>
