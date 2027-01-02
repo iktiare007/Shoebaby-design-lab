@@ -1,3 +1,5 @@
+import { moldedPanel } from "./puMesh.js";
+import { interpolate } from "./pu.js";
 import {
   restoreDesign,
   library,
@@ -52,8 +54,8 @@ function surface(f, maps) {
   const map = maps[f.type] || null;
   return new T.MeshStandardMaterial({
     map,
-    bumpMap: map,
-    bumpScale: [0.42, 0.23, 0.36, 0.7, 0.24, 0.4][f.type] ?? 0,
+    bumpMap: f.type === 6 ? maps[4] || null : map,
+    bumpScale: [0.42, 0.23, 0.36, 0.7, 0.24, 0.4, 0.11][f.type] ?? 0,
     color: new T.Color(f.color).multiplyScalar(map ? 1.18 : 1),
     side: T.DoubleSide,
     roughness: max(0.06, f.rough / 100),
@@ -139,7 +141,18 @@ export function build(d, maps, showLast = false) {
           z = axis(x) + (a < PI ? 1 : -1) * width(b) * factor;
         const y = height(x);
         let ao = shade;
-        if (part === 1 && !flip && !closed) {
+        if (part === 1 && d.pu && !closed && !showLast) {
+          const station = x / d.length + 0.5;
+          const t =
+            Math.acos(clamp((axis(x) - z) / Math.max(1, width(x)), -1, 1)) / PI;
+          for (const p of d.pu.panels) {
+            const distance = Math.max(
+              interpolate(p.front, t) - station,
+              station - interpolate(p.back, t),
+            );
+            ao *= 0.26 + 0.74 * clamp((distance + 0.043) / 0.15, 0, 1);
+          }
+        } else if (part === 1 && !flip && !closed && !showLast) {
           for (const [pos, w] of d.straps)
             ao *= 1 - 0.84 * exp(-(((x - pos) / (w * 0.78)) ** 2));
         }
@@ -529,7 +542,14 @@ export function build(d, maps, showLast = false) {
     }
   }
   key = null;
-  if (flip && !showLast) {
+  if (d.pu && !showLast) {
+    d.pu.panels.forEach((p, index) => {
+      key = "pu" + index;
+      moldedPanel({ d, p, index, maps, grid, add, top, width, axis, bed });
+    });
+    key = null;
+  }
+  if (!d.pu && flip && !showLast) {
     key = "post";
     const toe = V(
       -half * 0.68,
@@ -566,7 +586,7 @@ export function build(d, maps, showLast = false) {
       );
     }
   }
-  if (!closed && !flip && !showLast)
+  if (!d.pu && !closed && !flip && !showLast)
     for (const [i, [x0, w, h]] of d.straps.entries()) {
       key = "strap" + i;
       const spec = byId[key];
@@ -723,7 +743,7 @@ export function build(d, maps, showLast = false) {
   // Resize separate pieces about their local center. Keep left/right counterparts paired.
   for (const m of group.children) {
     const p = byId[m.userData.component];
-    if (!p || p.id.startsWith("strap")) continue;
+    if (!p || p.panel || p.id.startsWith("strap")) continue;
     const sx = p.length / p.baseLength,
       sw = p.width / p.baseWidth;
     if (sx === 1 && sw === 1) continue;

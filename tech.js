@@ -1,3 +1,4 @@
+import { puLabel } from "./pu.js";
 import { jsPDF } from "jspdf";
 import { pieces, bill, sizes, total } from "./patterns.js";
 import { round, checks } from "./workshop.js";
@@ -34,7 +35,11 @@ export function techPack(design) {
     const label =
       d.category +
       "   /   " +
-      d.style +
+      (d.pu
+        ? "PU " +
+          d.pu.name +
+          (d.style === "Closed shoe" ? " overlay" : " upper")
+        : d.style) +
       "   /   " +
       d.length +
       " mm   /   " +
@@ -78,7 +83,24 @@ export function techPack(design) {
       14,
       131,
     );
-    if (d.style !== "Closed shoe")
+    if (d.pu)
+      d.pu.panels.forEach((p, i) =>
+        txt(
+          "PU panel " +
+            (i + 1) +
+            "   /   " +
+            p.finish +
+            "   /   " +
+            p.color +
+            "   /   " +
+            p.pad +
+            " mm padding" +
+            (p.art ? "   /   Artwork" : ""),
+          14,
+          140 + 7 * i,
+        ),
+      );
+    else if (d.style !== "Closed shoe")
       d.straps.forEach(([x, w, h], i) =>
         txt(
           "Strap " +
@@ -162,7 +184,7 @@ export function techPack(design) {
       );
       txt(label, 14, 39, 9);
       txt(
-        materials[p.type] +
+        (p.panel ? puLabel(p.panel) : materials[p.type]) +
           " " +
           p.color +
           "   /   " +

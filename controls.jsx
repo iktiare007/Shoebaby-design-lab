@@ -1,3 +1,4 @@
+import { PenTool } from "lucide-react";
 import { LastFields, Field } from "./PartsEditor";
 import { allowed, preset, changeStyle as switchStyle, round } from "./workshop";
 import React from "react";
@@ -140,8 +141,18 @@ function Palette({ color, set }) {
     </>
   );
 }
-export function Panel({ tab, d, update, part, setPart, sk, setSk, close }) {
-  if (d.style === "Flip-flop" && part >= 4) part = 0;
+export function Panel({
+  beginStudio,
+  tab,
+  d,
+  update,
+  part,
+  setPart,
+  sk,
+  setSk,
+  close,
+}) {
+  if (!d.pu && d.style === "Flip-flop" && part >= 4) part = 0;
   const f = d.finishes[part],
     setF = (change) =>
       update({
@@ -176,18 +187,66 @@ export function Panel({ tab, d, update, part, setPart, sk, setSk, close }) {
         )}
         <Btn icon={X} className="mobile" title="Close panel" onClick={close} />
       </div>
-      {tab === "Materials" ? (
+      {(tab === "Upper" || (tab === "Materials" && part === 0)) && (
+        <div className="launchPu">
+          <Btn icon={PenTool} className="wide" onClick={beginStudio}>
+            {d.pu ? "Edit PU upper" : "Design PU upper"}
+          </Btn>
+          {d.pu && tab === "Upper" && (
+            <>
+              <p>
+                {d.pu.panels.length} custom PU{" "}
+                {d.pu.panels.length === 1 ? "panel" : "panels"} applied.
+                Changing the style template replaces this design.
+              </p>
+              <Btn className="border wide" onClick={() => update({ pu: null })}>
+                Remove PU upper
+              </Btn>
+            </>
+          )}
+        </div>
+      )}
+      {tab === "Materials" && d.pu && !closed && part === 0 ? (
+        <section>
+          <Select
+            label="Apply to"
+            value="PU upper"
+            options={["PU upper", ...parts.slice(1)]}
+            onChange={(name) => setPart(parts.indexOf(name))}
+          />
+          <p>
+            Each PU panel has its own color and finish. Open PU Studio to edit
+            them.
+          </p>
+        </section>
+      ) : tab === "Materials" ? (
         <>
           <section>
             <Select
               label="Apply to"
-              value={closed && part === 0 ? "Upper shell" : parts[part]}
+              value={
+                closed && part === 0
+                  ? "Upper shell"
+                  : part === 0 && d.pu
+                    ? "PU upper"
+                    : parts[part]
+              }
               options={parts
-                .map((name, i) => (closed && i === 0 ? "Upper shell" : name))
-                .filter((_, i) => !flip || i < 4)}
+                .map((name, i) =>
+                  closed && i === 0
+                    ? "Upper shell"
+                    : d.pu && i === 0
+                      ? "PU upper"
+                      : name,
+                )
+                .filter((_, i) => d.pu || !flip || i < 4)}
               icon={<Layers2 size={17} />}
               onChange={(name) =>
-                setPart(name === "Upper shell" ? 0 : parts.indexOf(name))
+                setPart(
+                  name === "Upper shell" || name === "PU upper"
+                    ? 0
+                    : parts.indexOf(name),
+                )
               }
             />
           </section>
@@ -198,7 +257,7 @@ export function Panel({ tab, d, update, part, setPart, sk, setSk, close }) {
             <section>
               <strong>Material library</strong>
               <div className="tiles">
-                {materials.map((name, i) => (
+                {materials.slice(0, 6).map((name, i) => (
                   <button
                     key={name}
                     className={f.type === i ? "selected" : ""}
@@ -218,6 +277,13 @@ export function Panel({ tab, d, update, part, setPart, sk, setSk, close }) {
                   </button>
                 ))}
               </div>
+              <Btn
+                active={f.type === 6}
+                onClick={() => setF({ type: 6, rough: 44 })}
+                className="border wide puMaterial"
+              >
+                {f.type === 6 && <Check />}Polyurethane (PU)
+              </Btn>
             </section>
           )}
           <section>
@@ -263,13 +329,13 @@ export function Panel({ tab, d, update, part, setPart, sk, setSk, close }) {
         <>
           <section>
             <Select
-              label="Style template"
+              label={d.pu ? "Base style" : "Style template"}
               options={allowed(d.category)}
               value={d.style}
               onChange={changeStyle}
             />
           </section>
-          {closed ? (
+          {d.pu && !closed ? null : closed ? (
             <section>
               <Select
                 label="Lacing"

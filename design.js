@@ -5,6 +5,7 @@ export const materials = [
   "Mesh",
   "Rubber",
   "Cork",
+  "PU",
 ];
 export const parts = [
   "Upper straps",

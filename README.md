@@ -30,3 +30,13 @@ Run `npm test` for geometry, pattern, grading and export checks. Use `npm run bu
 - **PNG** captures the rendered view. **GLB** exports its 3D model in meters. Leave Last before exporting a finished design. Sketch marks appear in the Sketch PNG and **JSON** design data only.
 
 The 3D models are concept previews. Patterns use parametric outlines with estimated bend and stretch compensation, not measured surface unfolding. Basic fit warnings check dimensions and overlaps. They cannot certify fit, safety, material waterproofing, collision clearance or manufacturing tolerances. Verify patterns on a physical last and prototype before production.
+
+## PU Upper Studio
+
+Select **PU Studio** or **Upper → Design PU upper**. Start with Pillow, Cross, Sculpt or Trio. Drag the outline points toward the toe or heel, or drag the fill to move the whole panel. Turn on symmetry to reflect the first half of the outline. Add up to four panels and adjust their order, PU finish, color, padding, thread, piping and studs. **Upper only** isolates the custom layers. **On footwear** shows them on the current design.
+
+Add a PNG, JPEG or WebP graphic under **Panel artwork**. A transparent PNG works well for logos. Adjust size, position and angle. Graphics are resampled locally to fit a 512 px square. The 3D and image exports include visible artwork. DXF contains outlines and guide lines only.
+
+**Apply to footwear** updates the project. The back arrow discards draft edits. On open footwear the panels replace the strap assembly, and **Remove PU upper** restores it. On a closed shoe the panels overlay the existing shell. **Save upper** stores a reusable design in this browser. To use a PU bottom as well, open **Materials**, select the midsole or outsole, and choose **Polyurethane (PU)**.
+
+Panel shapes scale with the last. Review cut drafts and validate physical fit, especially for overlapping layers. Material estimates exclude artwork printing. Browser storage is limited, particularly for projects with artwork.

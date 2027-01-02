@@ -1,3 +1,11 @@
+import {
+  useStudio,
+  StudioHeader,
+  StudioTools,
+  StudioPanel,
+  Contour,
+} from "./PuStudio";
+import { PenTool } from "lucide-react";
 import { Categories, PartsPanel, Review, Sheet } from "./PartsEditor";
 import {
   allowed,
@@ -156,6 +164,26 @@ function App() {
   const id = library(d, true).some((q) => q.id === selectedId)
     ? selectedId
     : library(d)[0].id;
+  const studio = useStudio();
+  const editing = !!studio.draft;
+  function beginStudio() {
+    studio.start(d);
+    reset();
+    open(false);
+    setTab("Upper");
+    setFull(false);
+    document.querySelector(".panel").scrollTop = 0;
+  }
+  function leaveStudio(apply = false) {
+    if (apply) {
+      update({ pu: studio.draft });
+      pick("pu0");
+    }
+    studio.stop();
+    reset();
+    setTab("Upper");
+    open(window.innerWidth > 900);
+  }
   const sheet = tab === "Parts" && flat;
   const warnings = checks(d);
   const cost = React.useMemo(() => total(bill(d)), [d]);
@@ -165,6 +193,7 @@ function App() {
     const field = Object.keys(change)[0],
       now = Date.now();
     if (
+      field === "pu" ||
       field === "lines" ||
       field === "category" ||
       field === "name" ||
@@ -205,8 +234,13 @@ function App() {
     }
   }, []);
   useEffect(() => {
-    api.current?.update(d, tab === "Last");
+    api.current?.update(
+      editing ? { ...d, pu: studio.draft } : d,
+      tab === "Last",
+    );
   }, [
+    studio.draft,
+    d.pu,
     d.style,
     d.edits,
     d.girth,
@@ -231,6 +265,9 @@ function App() {
     tab === "Last",
   ]);
   useEffect(() => {
+    api.current?.isolate(editing && studio.solo);
+  }, [editing, studio.solo]);
+  useEffect(() => {
     api.current?.scale(zoom);
   }, [zoom]);
   useEffect(() => {
@@ -252,7 +289,8 @@ function App() {
       if (modal || /INPUT|SELECT/.test(e.target.tagName)) return;
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "z") {
         e.preventDefault();
-        e.shiftKey ? redo() : undo();
+        if (editing) e.shiftKey ? studio.redo() : studio.undo();
+        else e.shiftKey ? redo() : undo();
       }
     }
     window.addEventListener("keydown", keys);
@@ -348,6 +386,10 @@ function App() {
       stroke.current = null;
     }
     if (a?.pointer !== e.pointerId) return;
+    if (a.move < 4 && editing) {
+      const hit = api.current?.hit(e.clientX, e.clientY, true);
+      if (/^pu[0-9]+$/.test(hit)) studio.pick(+hit.slice(2));
+    }
     if (a.move < 4 && tab === "Parts") {
       const hit = api.current?.hit(e.clientX, e.clientY, true);
       if (hit) {
@@ -408,71 +450,84 @@ function App() {
     },
   };
   return (
-    <main className={full ? "full" : ""}>
-      <header>
-        <div className="brand" title="Shoe Baby Design Lab">
-          <img src="/icon.png" alt="SB" />
-          Shoe Baby Design Lab
-        </div>
-        <div className="project">
-          <Btn title="Project menu" onClick={() => show("Project")}>
-            {d.name}
-            <ChevronDown size={15} />
+    <main className={editing ? "puStudio" : full ? "full" : ""}>
+      {editing ? (
+        <StudioHeader
+          studio={studio}
+          exit={() => leaveStudio()}
+          apply={() => leaveStudio(true)}
+        />
+      ) : (
+        <header>
+          <div className="brand" title="Shoe Baby Design Lab">
+            <img src="/icon.png" alt="SB" />
+            Shoe Baby Design Lab
+          </div>
+          <div className="project">
+            <Btn title="Project menu" onClick={() => show("Project")}>
+              {d.name}
+              <ChevronDown size={15} />
+            </Btn>
+            <span
+              title={
+                saved
+                  ? "Saved on this device"
+                  : "Storage full. Export your design."
+              }
+            >
+              <CloudCheck size={17} />
+              {saved ? "Saved" : "Unsaved"}
+            </span>
+          </div>
+          <div className="actions">
+            <Btn
+              title="Undo"
+              icon={Undo2}
+              disabled={!past.current.length}
+              onClick={undo}
+            />
+            <Btn
+              title="Redo"
+              icon={Redo2}
+              disabled={!future.current.length}
+              onClick={redo}
+            />
+            <em />
+            <Btn
+              className="primary"
+              icon={Download}
+              title="Export"
+              onClick={() => show("Export")}
+            >
+              Export
+            </Btn>
+          </div>
+        </header>
+      )}
+      {!editing && (
+        <nav>
+          <Btn className="puEntry" icon={PenTool} onClick={beginStudio}>
+            PU Studio
           </Btn>
-          <span
-            title={
-              saved
-                ? "Saved on this device"
-                : "Storage full. Export your design."
-            }
-          >
-            <CloudCheck size={17} />
-            {saved ? "Saved" : "Unsaved"}
-          </span>
-        </div>
-        <div className="actions">
-          <Btn
-            title="Undo"
-            icon={Undo2}
-            disabled={!past.current.length}
-            onClick={undo}
-          />
-          <Btn
-            title="Redo"
-            icon={Redo2}
-            disabled={!future.current.length}
-            onClick={redo}
-          />
-          <em />
-          <Btn
-            className="primary"
-            icon={Download}
-            title="Export"
-            onClick={() => show("Export")}
-          >
-            Export
+          {Object.entries(tabs).map(([name, icon]) => (
+            <Btn
+              key={name}
+              icon={icon}
+              active={tab === name}
+              onClick={() => select(name)}
+            >
+              {name}
+            </Btn>
+          ))}
+          <div className="spacer" />
+          <Btn icon={FolderOpen} onClick={() => show("Projects")}>
+            Projects
           </Btn>
-        </div>
-      </header>
-      <nav>
-        {Object.entries(tabs).map(([name, icon]) => (
-          <Btn
-            key={name}
-            icon={icon}
-            active={tab === name}
-            onClick={() => select(name)}
-          >
-            {name}
+          <Btn icon={CircleHelp} onClick={() => show("Help")}>
+            Help
           </Btn>
-        ))}
-        <div className="spacer" />
-        <Btn icon={FolderOpen} onClick={() => show("Projects")}>
-          Projects
-        </Btn>
-        <Btn icon={CircleHelp} onClick={() => show("Help")}>
-          Help
-        </Btn>
-      </nav>
+        </nav>
+      )}
       <article
         className={grid ? "grid" : ""}
         onWheel={(e) => {
@@ -500,65 +555,69 @@ function App() {
         />
         {sketch && <canvas className="ink" ref={ink} {...pointer} />}
         {sheet && <Sheet d={d} id={id} show={show} open={() => open(true)} />}
-        <div className="top">
-          <div className="flex viewgroup">
-            <Btn
-              className="float preset"
-              title="Category presets"
-              onClick={() => show("Category presets")}
-              icon={LayoutGrid}
-            >
-              {d.category}
-              <ChevronDown />
-            </Btn>
-            {sheet ? null : !sketch ? (
-              <div className="dropdown">
+        {editing ? (
+          <StudioTools {...{ studio, adjust, zoom, reset }} />
+        ) : (
+          <div className="top">
+            <div className="flex viewgroup">
+              <Btn
+                className="float preset"
+                title="Category presets"
+                onClick={() => show("Category presets")}
+                icon={LayoutGrid}
+              >
+                {d.category}
+                <ChevronDown />
+              </Btn>
+              {sheet ? null : !sketch ? (
+                <div className="dropdown">
+                  <Btn
+                    icon={Box}
+                    className="float"
+                    onClick={() => setMenu(!menu)}
+                  >
+                    {view}
+                    <ChevronDown size={15} />
+                  </Btn>
+                  {menu && (
+                    <div className="menu float">
+                      {Object.keys(views).map((v) => (
+                        <Btn key={v} onClick={() => changeView(v)}>
+                          {v}
+                          {view === v && <Check size={15} />}
+                        </Btn>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              ) : (
                 <Btn
-                  icon={Box}
                   className="float"
-                  onClick={() => setMenu(!menu)}
+                  icon={sk.erase ? Trash2 : PencilLine}
+                  onClick={() => open(true)}
                 >
-                  {view}
-                  <ChevronDown size={15} />
+                  {sk.erase ? "Eraser" : "Sketch"}
                 </Btn>
-                {menu && (
-                  <div className="menu float">
-                    {Object.keys(views).map((v) => (
-                      <Btn key={v} onClick={() => changeView(v)}>
-                        {v}
-                        {view === v && <Check size={15} />}
-                      </Btn>
-                    ))}
-                  </div>
-                )}
-              </div>
-            ) : (
+              )}
+            </div>
+            <div className="flex">
+              <Btn
+                title="Toggle grid"
+                active={grid}
+                className="float"
+                icon={Grid2x2}
+                onClick={() => setGrid(!grid)}
+              />
               <Btn
                 className="float"
-                icon={sk.erase ? Trash2 : PencilLine}
-                onClick={() => open(true)}
-              >
-                {sk.erase ? "Eraser" : "Sketch"}
-              </Btn>
-            )}
+                title={full ? "Exit full screen" : "Full screen"}
+                icon={full ? Minimize : Maximize}
+                onClick={() => setFull(!full)}
+              />
+            </div>
           </div>
-          <div className="flex">
-            <Btn
-              title="Toggle grid"
-              active={grid}
-              className="float"
-              icon={Grid2x2}
-              onClick={() => setGrid(!grid)}
-            />
-            <Btn
-              className="float"
-              title={full ? "Exit full screen" : "Full screen"}
-              icon={full ? Minimize : Maximize}
-              onClick={() => setFull(!full)}
-            />
-          </div>
-        </div>
-        {!sketch && !sheet && (
+        )}
+        {!editing && !sketch && !sheet && (
           <>
             {" "}
             <Btn
@@ -573,7 +632,7 @@ function App() {
             </Btn>
           </>
         )}
-        {!sketch && !sheet && (
+        {!editing && !sketch && !sheet && (
           <>
             <div className="axes">
               <svg viewBox="-10 -10 100 100" fill="currentColor">
@@ -626,15 +685,22 @@ function App() {
           </>
         )}
       </article>
-      <div className={"panel " + (panel ? "open" : "")}>
-        {tab === "Parts" ? (
+      {editing && <Contour studio={studio} length={d.length} />}
+      <div
+        className={editing ? "studioSide" : "panel " + (panel ? "open" : "")}
+      >
+        {editing ? (
+          <StudioPanel d={d} studio={studio} />
+        ) : tab === "Parts" ? (
           <PartsPanel
             {...{ d, update, id, pick, flat, setFlat, show }}
+            beginStudio={beginStudio}
             close={() => open(false)}
           />
         ) : (
           <Panel
             {...{ tab, d, part, setPart, sk, setSk, update }}
+            beginStudio={beginStudio}
             close={() => open(false)}
           />
         )}
@@ -732,11 +798,13 @@ function App() {
                   to view to reset the camera.
                 </p>
                 <p>
-                  Choose a category above the model. Use Parts to customize
-                  pieces, compare 2D and 3D, and review costs. Select a style
-                  template in Upper. Adjust the footbed in Last and build the
-                  heel in Sole. In Materials, click a part of the model to
-                  recolor it.
+                  In PU Studio, drag the panel points or move the filled shape.
+                  Apply to footwear saves it to the active project. Save upper
+                  keeps a reusable copy in this browser. Choose a category above
+                  the model. Use Parts to customize pieces, compare 2D and 3D,
+                  and review costs. Select a style template in Upper. Adjust the
+                  footbed in Last and build the heel in Sole. In Materials,
+                  click a part of the model to recolor it.
                 </p>
                 <p>
                   Sketch is a 2D layer over the perspective view. Use Ctrl or ⌘

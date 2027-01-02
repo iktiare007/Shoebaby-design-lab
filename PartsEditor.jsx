@@ -162,6 +162,7 @@ export function LastFields({ d, update }) {
   );
 }
 export function PartsPanel({
+  beginStudio,
   d,
   update,
   id,
@@ -243,7 +244,17 @@ export function PartsPanel({
           </label>
         )}
       </section>
-      {p.enabled ? (
+      {p.panel ? (
+        <section>
+          <strong>{p.panel.finish} PU</strong>
+          <p>
+            {p.width} mm wide · {p.seam} mm seam allowance
+          </p>
+          <Btn className="primary wide" onClick={beginStudio}>
+            Edit PU upper
+          </Btn>
+        </section>
+      ) : p.enabled ? (
         <>
           <section>
             <strong>Dimensions</strong>
@@ -531,7 +542,7 @@ export function Review({ d, download }) {
   return (
     <div className="review">
       <h3>
-        {d.category} · {d.style}
+        {d.category} · {d.pu ? "PU " + d.pu.name : d.style}
       </h3>
       <p>
         {d.colorway} · {d.last} last · {d.length} × {d.width} mm · {d.room} mm

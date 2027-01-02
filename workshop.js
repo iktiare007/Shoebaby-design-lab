@@ -1,3 +1,4 @@
+import { puArc } from "./pu.js";
 import { create, materials, styles } from "./design.js";
 
 export const categories = {
@@ -68,6 +69,7 @@ export const extras = {
   pitch: 1.65,
   grip: true,
   mirror: false,
+  pu: null,
 };
 export const restoreDesign = (d) => ({
   ...extras,
@@ -126,6 +128,7 @@ export function changeStyle(d, style) {
   const s = preset(d.category, style);
   return {
     style,
+    pu: null,
     mid: s.mid,
     straps: s.straps.map((a) => a.map((v) => round((v * d.length) / s.length))),
     edits: {},
@@ -173,16 +176,16 @@ export function halfWidth(d, x) {
 }
 export const centerline = (d, x) =>
   ((5 * d.length) / 270) * Math.sin((x * 6) / d.length);
-export const rates = [52, 41, 17, 21, 14, 25];
-export const thickness = [4, 2, 1.4, 2.2, 3, 5];
-export const stretch = [3, 4, 2, 9, 6, 0];
+export const rates = [52, 41, 17, 21, 14, 25, 29];
+export const thickness = [4, 2, 1.4, 2.2, 3, 5, 1.6];
+export const stretch = [3, 4, 2, 9, 6, 0, 3];
 export function fabric(type) {
   return {
     type,
     thickness: thickness[type],
     stretch: stretch[type],
     rate: rates[type],
-    rough: [45, 85, 77, 74, 66, 84][type],
+    rough: [45, 85, 77, 74, 66, 84, 44][type],
   };
 }
 const zones = ["Upper", "Lining & footbed", "Reinforcements", "Sole unit"];
@@ -241,6 +244,22 @@ export function library(d, all = false) {
     if (gauge != null) part.thickness = custom.thickness ?? round(gauge);
     if (all || part.enabled) out.push(part);
   }
+  if (d.pu)
+    d.pu.panels.forEach((panel, i) => {
+      const span = (Math.max(...panel.back) - Math.min(...panel.front)) * L;
+      add("pu" + i, "PU panel " + (i + 1), 0, 0, puArc(d, panel), span, "pu");
+      Object.assign(out.at(-1), {
+        panel,
+        type: 6,
+        color: panel.color,
+        thickness: 1.6,
+        stretch: 3,
+        stitch: panel.stitch,
+        seam: panel.seam ?? 3,
+        rate: panel.rate ?? 29,
+        edge: panel.piping ? "Piped" : "Painted",
+      });
+    });
   if (closed) {
     add("vamp", "Vamp", 0, 0, 0.49 * L, d.girth * 0.57, "vamp");
     add("quarter", "Quarter", 0, 0, 0.57 * L, H * 0.87, "quarter", 2);
@@ -260,7 +279,7 @@ export function library(d, all = false) {
       true,
       true,
     );
-  } else {
+  } else if (!d.pu) {
     d.straps.forEach(([x, w, h], i) => {
       const len = flip
         ? Math.hypot(L * 0.34 + x + 28 * r, W * 0.46, h)
@@ -329,7 +348,7 @@ export function library(d, all = false) {
       1,
       true,
     );
-  } else if (!flip)
+  } else if (!flip && !d.pu)
     d.straps.forEach(([x, w, h], i) =>
       add(
         "lining" + i,
@@ -445,7 +464,7 @@ export function checks(d) {
   const warnings = [],
     list = library(d);
   const sole = list.find((p) => p.id === "outsole");
-  if (d.style !== "Closed shoe" && d.style !== "Flip-flop")
+  if (!d.pu && d.style !== "Closed shoe" && d.style !== "Flip-flop")
     d.straps.forEach(([x, w, h], i) => {
       if (
         Math.abs(x) + w / 2 + 2 >= sole.length / 2 ||

@@ -25,6 +25,22 @@ export function stage(canvas, ready, failed) {
   pm.dispose();
   const sun = new T.DirectionalLight(0xfff8f0, 1.15);
   sun.position.set(-230, 390, 180);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(1024, 1024);
+  Object.assign(sun.shadow.camera, {
+    left: -185,
+    right: 185,
+    top: 170,
+    bottom: -170,
+    near: 220,
+    far: 750,
+  });
+  sun.shadow.camera.updateProjectionMatrix();
+  sun.shadow.normalBias = 0.5;
+  sun.shadow.bias = -0.0004;
+  sun.shadow.intensity = 0.54;
+  sun.shadow.radius = 3;
+  renderer.shadowMap.type = T.PCFShadowMap;
   const rim = new T.DirectionalLight(0xfffaff, 0.94);
   rim.position.set(220, 200, -320);
   scene.add(sun, rim, new T.HemisphereLight(0xffffff, 0xffdbcd, 0.21));
@@ -95,7 +111,13 @@ export function stage(canvas, ready, failed) {
     zoom = 1,
     x = 0,
     y = 0;
-  let frame;
+  let frame,
+    isolated = false;
+  function isolate() {
+    if (model)
+      for (const m of model.children)
+        m.visible = !isolated || /^pu[0-9]+$/.test(m.userData.component);
+  }
   const draw = () => {
     cancelAnimationFrame(frame);
     frame = requestAnimationFrame(paint);
@@ -122,7 +144,7 @@ export function stage(canvas, ready, failed) {
       Math.cos(az) * Math.cos(el) * 600,
     );
     camera.lookAt(0, cy, 0);
-    plane.visible = el > 0;
+    plane.visible = el > 0 && !isolated;
     plane.material.opacity = Math.min(1, el * 6);
     renderer.render(scene, camera);
     if (ready) {
@@ -159,6 +181,13 @@ export function stage(canvas, ready, failed) {
     }
     model = build(design, maps, last);
     plane.scale.set(design.length / 270, design.width / 104, 1);
+    renderer.shadowMap.enabled = !!design.pu;
+    for (const m of model.children) {
+      m.castShadow = !!design.pu && !m.material.transparent;
+      m.receiveShadow = !!design.pu;
+      if (m.artReady) m.artReady.then(draw, failed);
+    }
+    isolate();
     scene.add(model);
     draw();
   }
@@ -180,6 +209,11 @@ export function stage(canvas, ready, failed) {
       design = d;
       last = l;
       rebuild();
+    },
+    isolate(value) {
+      isolated = value;
+      isolate();
+      draw();
     },
     view(v) {
       [az, el] = views[v];
@@ -212,14 +246,14 @@ export function stage(canvas, ready, failed) {
       );
       return (
         model &&
-        ray.intersectObject(model)[0]?.object.userData[
-          component ? "component" : "part"
-        ]
+        ray.intersectObject(model).find((hit) => hit.object.visible)?.object
+          .userData[component ? "component" : "part"]
       );
     },
     async file() {
       const { GLTFExporter } =
         await import("three/addons/exporters/GLTFExporter.js");
+      await Promise.all(model.children.map((m) => m.artReady));
       const copy = model.clone();
       // Convert linear texture samples to sRGB for glTF base color textures.
       const exported = new Map();

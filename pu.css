@@ -1,0 +1,408 @@
+nav .puEntry,
+.launchPu button:first-child {
+  background: #efeaff;
+  color: #663bd9;
+  font-weight: 630;
+}
+nav .puEntry:hover,
+.launchPu button:first-child:hover {
+  background: #e3d9ff;
+}
+.launchPu {
+  margin: 15px 0 0;
+}
+.launchPu button {
+  height: 41px;
+}
+main.puStudio {
+  grid-template-columns: minmax(0, 1fr) 350px;
+  grid-template-rows: 68px minmax(0, 1fr) clamp(185px, 28vh, 320px);
+}
+.puHeader .brand svg {
+  color: var(--purple);
+  width: 23px;
+}
+.puHeader .primary span {
+  margin-left: -5px;
+}
+.puHeader .actions button {
+  gap: 9px;
+}
+.studioSide {
+  grid-area: 2/2/4/3;
+  min-height: 0;
+  overflow: auto;
+  border-left: 1px solid var(--line);
+}
+.puStudio .puTools {
+  left: 17px;
+  right: 17px;
+  top: 16px;
+}
+.puTools .float {
+  padding: 4px;
+  gap: 2px;
+}
+.puTools button {
+  height: 34px;
+  font-size: 12px;
+  padding: 0 9px;
+  gap: 6px;
+}
+.puTools span {
+  font-size: 12px;
+  font-weight: 560;
+  min-width: 42px;
+  text-align: center;
+}
+.puPanel section {
+  padding: 16px 0;
+}
+.puPanel .row strong,
+.puPanel .check {
+  margin: 0;
+}
+.puPanel .row button {
+  font-size: 12px;
+  color: var(--purple);
+  gap: 5px;
+}
+.puPanel .row button svg {
+  width: 16px;
+  height: 16px;
+}
+.puPanel .row h2 {
+  font-size: 18px;
+}
+.puPanel p {
+  margin: 12px 0 0;
+  font-size: 12px;
+  line-height: 1.45;
+}
+.puStudio .puTemplates,
+.puFinishes,
+.puColors,
+.puLayers {
+  display: flex;
+  gap: 7px;
+  align-items: center;
+  margin-top: 9px;
+}
+.puTemplates button,
+.puFinishes button {
+  flex: 1;
+  min-width: 0;
+}
+.puTemplates button {
+  height: auto;
+  flex-direction: column;
+  gap: 4px;
+  padding: 3px 1px 8px;
+  font-size: 11px;
+  border: 1px solid var(--line);
+  background: #f8f8fb;
+}
+.puTemplates img {
+  width: 100%;
+  max-height: 80px;
+  object-fit: contain;
+}
+.puTemplates .active,
+.puFinishes .active,
+.puLayers .active {
+  border: 1px solid var(--purple);
+  box-shadow: 0 0 0 0.5px var(--purple);
+  background: #f3f0ff;
+}
+.puFinishes button {
+  padding: 0 2px;
+  height: 35px;
+  font-size: 11.5px;
+}
+.puLayers {
+  gap: 4px;
+}
+.puLayers button {
+  padding: 0 5px;
+  font-size: 12px;
+  gap: 4px;
+  height: 32px;
+}
+.puLayers button[title^="Panel"] {
+  border: 1px solid var(--line);
+}
+.puPanel i {
+  width: 16px;
+  height: 16px;
+  border-radius: 5px;
+  flex: none;
+  box-shadow: inset 0 0 0 1px #1111;
+}
+.puPanel .spacer {
+  display: block;
+}
+.puLayers button svg {
+  width: 16px;
+  height: 16px;
+}
+.puColor {
+  margin-top: 18px;
+}
+.puColor label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12px;
+}
+.puPanel input[type="color"] {
+  width: 32px;
+  height: 30px;
+  border: 0;
+  background: #eeedf4;
+  border-radius: 6px;
+}
+.puColors {
+  justify-content: space-between;
+  gap: 0;
+}
+.puColors button {
+  border-radius: 50%;
+  width: 8.3%;
+  height: auto;
+  aspect-ratio: 1;
+  padding: 0;
+  box-shadow: inset 0 0 0 1px #16162512;
+}
+.puPanel .range {
+  margin: 12px 0;
+}
+.puPanel .detail {
+  min-height: 32px;
+}
+.puShelf form {
+  margin: 10px 0;
+}
+.puShelf form input {
+  min-width: 0;
+  margin: 0;
+}
+.puShelf .row button:first-child {
+  max-width: 83%;
+  word-break: break-word;
+  text-align: left;
+  color: var(--gray);
+}
+.contour {
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid var(--line);
+  padding: 13px 18px 16px;
+  gap: 10px;
+  min-height: 0;
+}
+.contourTitle {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  font-size: 13px;
+  min-height: 20px;
+}
+.contourTitle span {
+  color: #797885;
+  font-size: 12px;
+}
+.contourTitle .check {
+  margin: 0 0 0 auto;
+  font-size: 12px;
+}
+.board {
+  border: 1px solid #e2e2ec;
+  border-radius: 10px;
+  flex: 1;
+  background:
+    radial-gradient(circle, #dedee8 0.85px, transparent 1px) center/16px 16px,
+    #fbfbfe;
+  position: relative;
+  min-height: 0;
+}
+.board svg {
+  width: 100%;
+  height: 100%;
+  position: absolute;
+  touch-action: none;
+  overflow: visible;
+}
+.board circle:hover,
+.board circle:focus {
+  fill: #e3d9ff;
+  outline: none;
+  stroke-width: 4;
+}
+.board small {
+  position: absolute;
+  top: 10px;
+  left: 12px;
+  color: #9090a2;
+  font-weight: 600;
+  font-size: 10px;
+  letter-spacing: 1px;
+  pointer-events: none;
+}
+.board small:last-child {
+  top: auto;
+  bottom: 10px;
+}
+@media (min-width: 901px) and (max-height: 760px) {
+  nav {
+    gap: 3px;
+    padding: 7px 0;
+  }
+  nav button {
+    height: 58px;
+  }
+}
+@media (max-width: 900px) {
+  main.puStudio {
+    grid-template-columns: minmax(0, 1fr) 300px;
+    grid-template-rows: 55px minmax(0, 1fr) 29vh;
+  }
+  .puHeader .brand {
+    font-size: 15px;
+    gap: 6px;
+  }
+  .puTools button svg,
+  .contourTitle span {
+    display: none;
+  }
+  .puTools .float:last-child button svg {
+    display: block;
+    width: 15px;
+  }
+  .puStudio .puTools {
+    left: 7px;
+    right: 7px;
+    top: 7px;
+  }
+  .puTools button {
+    font-size: 11px;
+    padding: 0 5px;
+    height: 28px;
+  }
+  .puTools span {
+    min-width: 32px;
+    font-size: 11px;
+  }
+  .puPanel {
+    padding: 0 14px;
+  }
+  .puPanel section {
+    padding: 10px 0;
+  }
+  .puPanel .puLayers button {
+    padding: 0 4px;
+  }
+}
+@media (max-width: 740px) and (orientation: portrait) {
+  main.puStudio {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: 52px 36dvh 23dvh 1fr;
+  }
+  .studioSide {
+    grid-area: 4/1/5/2;
+    border-left: 0;
+    border-top: 1px solid var(--line);
+  }
+  .puHeader .brand svg,
+  .puHeader em,
+  .puHeader .primary span {
+    display: none;
+  }
+  .puHeader .brand {
+    font-size: 13px;
+  }
+  .puHeader .flex {
+    gap: 0;
+  }
+  .puHeader .actions .primary {
+    gap: 4px;
+  }
+  .puHeader button {
+    padding: 0 5px;
+  }
+  .contour {
+    padding: 6px 10px 10px;
+    gap: 4px;
+  }
+  .board small {
+    font-size: 8px;
+    left: 6px;
+  }
+  .puPanel .puTemplates img {
+    max-height: 58px;
+  }
+  .puColors button {
+    max-width: 34px;
+  }
+  .puStudio article canvas {
+    top: 26px;
+    height: calc(100% - 26px);
+  }
+}
+@media (max-width: 680px) {
+  nav button {
+    min-width: 34px;
+    font-size: 9px;
+  }
+  nav .puEntry {
+    white-space: nowrap;
+    font-size: 9px;
+    padding: 0 2px;
+  }
+  nav {
+    justify-content: flex-start;
+  }
+}
+@media (max-height: 530px) and (orientation: landscape) {
+  .puStudio .puTools .float:last-child {
+    display: none;
+  }
+  .puStudio .puTools .float {
+    padding: 2px;
+  }
+  .puTools button {
+    height: 22px;
+  }
+  .contour {
+    padding: 6px;
+    gap: 2px;
+  }
+  .contourTitle {
+    min-height: 12px;
+  }
+}
+.puArt img {
+  width: 40px;
+  height: 40px;
+  object-fit: contain;
+  border-radius: 7px;
+  background: #f4f4f9;
+}
+.puTools button.active {
+  background: var(--light);
+  color: var(--purple);
+}
+nav button.puEntry {
+  white-space: nowrap;
+  padding: 0;
+  font-size: 11px;
+}
+@media (max-width: 680px) {
+  nav button.puEntry {
+    font-size: 9px;
+  }
+}
+button.puMaterial {
+  margin-top: 14px;
+  height: 34px;
+  font-size: 12px;
+}

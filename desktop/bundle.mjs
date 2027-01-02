@@ -12,6 +12,9 @@ const files = {
   icon: uri("icon.png", "image/png"),
   textures: uri("textures.jpg", "image/jpeg"),
   initial: uri("initial.webp", "image/webp"),
+  pu: Array.from({ length: 4 }, (_, i) =>
+    uri("pu" + i + ".webp", "image/webp"),
+  ),
   categories: Array.from({ length: 5 }, (_, i) =>
     uri("category" + i + ".webp", "image/webp"),
   ),

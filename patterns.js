@@ -1,3 +1,4 @@
+import { outline, puLabel } from "./pu.js";
 import { library, halfWidth, centerline, round, grade } from "./workshop.js";
 import { materials } from "./design.js";
 
@@ -43,33 +44,36 @@ export function pattern(d, p, ratio = 1) {
   const bend = p.zone === "Upper" ? (Math.PI * p.thickness) / 2 : 0;
   const length = (p.length * ratio + bend) / (1 + p.stretch / 100),
     width = p.width;
-  const base = samples(144, (t) => {
-    const a = 2 * Math.PI * t,
-      c = Math.cos(a),
-      s = Math.sin(a);
-    const power = (n) => Math.sign(n) * Math.abs(n) ** 0.33;
-    let x = power(c),
-      y = power(s);
-    if (p.shape === "sole") {
-      x = c;
-      const pos = (x * d.length) / 2;
-      y =
-        ((Math.sign(s) * halfWidth(d, pos) + centerline(d, pos)) * 2) / d.width;
-    } else if (p.shape === "vamp") {
-      x = c;
-      y = s * (1 + x * 0.24);
-    } else if (p.shape === "quarter")
-      y = y * (1 + 0.22 * x) + 0.28 * Math.cos(x * 3);
-    else if (p.shape === "heel") {
-      x = c;
-      y = s;
-    } else if (p.template === "Tapered") y *= 1 - 0.22 * (x + 1);
-    else if (p.template === "Rounded") {
-      x = Math.sign(c) * Math.abs(c) ** 0.6;
-      y = Math.sign(s) * Math.abs(s) ** 0.6;
-    }
-    return [x, y];
-  });
+  const base = p.panel
+    ? outline(p.panel)
+    : samples(144, (t) => {
+        const a = 2 * Math.PI * t,
+          c = Math.cos(a),
+          s = Math.sin(a);
+        const power = (n) => Math.sign(n) * Math.abs(n) ** 0.33;
+        let x = power(c),
+          y = power(s);
+        if (p.shape === "sole") {
+          x = c;
+          const pos = (x * d.length) / 2;
+          y =
+            ((Math.sign(s) * halfWidth(d, pos) + centerline(d, pos)) * 2) /
+            d.width;
+        } else if (p.shape === "vamp") {
+          x = c;
+          y = s * (1 + x * 0.24);
+        } else if (p.shape === "quarter")
+          y = y * (1 + 0.22 * x) + 0.28 * Math.cos(x * 3);
+        else if (p.shape === "heel") {
+          x = c;
+          y = s;
+        } else if (p.template === "Tapered") y *= 1 - 0.22 * (x + 1);
+        else if (p.template === "Rounded") {
+          x = Math.sign(c) * Math.abs(c) ** 0.6;
+          y = Math.sign(s) * Math.abs(s) ** 0.6;
+        }
+        return [x, y];
+      });
   const b = bounds(base);
   let line = base.map(([x, y]) => [
     ((x - b.left) / b.w) * length,
@@ -125,7 +129,7 @@ export function pieces(d) {
 export function bill(d, set = pieces(d)) {
   const rows = set.map((p) => ({
     name: p.number + ". " + p.name,
-    material: materials[p.type] + " " + p.color,
+    material: (p.panel ? puLabel(p.panel) : materials[p.type]) + " " + p.color,
     qty: p.quantity,
     unit: "m²",
     cost: p.cost,
@@ -133,11 +137,26 @@ export function bill(d, set = pieces(d)) {
   const add = (name, material, qty, unit, rate) =>
     rows.push({ name, material, qty, unit, cost: qty * rate });
   const thread = set.reduce(
-    (sum, p) => sum + (p.stitch ? p.path.perimeter * p.count : 0),
+    (sum, p) => sum + (p.stitch && !p.panel ? p.path.perimeter * p.count : 0),
     0,
   );
   if (thread)
     add("Thread", d.finishes[5].color, (thread * 1.25) / 1000, "m", 0.06);
+  for (const p of set.filter((q) => q.panel)) {
+    const length = p.path.perimeter / 1000;
+    if (p.stitch)
+      add(p.name + " thread", p.panel.thread, length * 1.25, "m", 0.06);
+    if (p.panel.piping) add(p.name + " piping", p.color, length, "m", 0.38);
+    if (p.panel.studs) add(p.name + " studs", "Gold", 4, "pcs", 0.06);
+    if (p.panel.pad)
+      add(
+        p.name + " padding",
+        p.panel.pad + " mm foam",
+        p.quantity,
+        "m²",
+        p.panel.pad * 1.9,
+      );
+  }
   add("Adhesive", "Contact", d.width * d.length * 0.00055, "g", 0.016);
   if (d.style === "Closed shoe") {
     if (d.laces !== false) {
@@ -150,7 +169,7 @@ export function bill(d, set = pieces(d)) {
         0.055,
       );
     }
-  } else if (d.style !== "Flip-flop" && d.hardware !== "None") {
+  } else if (!d.pu && d.style !== "Flip-flop" && d.hardware !== "None") {
     add(
       "Buckles",
       d.hardware + " " + d.finishes[4].color,
