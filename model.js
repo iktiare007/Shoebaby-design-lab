@@ -3,6 +3,10 @@ import { moldedPanel } from "./puMesh.js";
 import { interpolate } from "./pu.js";
 import {
   restoreDesign,
+  buckleSize,
+  buckleBands,
+  crossed,
+  eyeSize,
   library,
   centerline,
   halfWidth,
@@ -95,6 +99,74 @@ function grid(n, m, fn) {
   }
   return g;
 }
+// Split triangles at the color boundary. Duplicating only the seam keeps
+// the color edge sharp in GLB while preserving lighting and texture UVs.
+function tintInsole(g, material, finish, length) {
+  const plane = ((finish.split ?? 55) / 100 - 0.5) * length;
+  const attrs = g.attributes;
+  const values = Object.fromEntries(
+    Object.entries(attrs).map(([k, a]) => [k, Array.from(a.array)]),
+  );
+  const pos = attrs.position;
+  const indices = [];
+  const heel = new T.Color(finish.accent ?? "#344969");
+  const toe = new T.Color(finish.color);
+  function paint(i, color) {
+    const rgb = values.color;
+    rgb[3 * i] *= color.r;
+    rgb[3 * i + 1] *= color.g;
+    rgb[3 * i + 2] *= color.b;
+  }
+  function cut(i, j, color) {
+    const t = (plane - pos.getX(i)) / (pos.getX(j) - pos.getX(i));
+    const k = values.position.length / 3;
+    for (const [name, attr] of Object.entries(attrs)) {
+      const n = attr.itemSize;
+      for (let c = 0; c < n; c++)
+        values[name].push(
+          attr.array[i * n + c] * (1 - t) + attr.array[j * n + c] * t,
+        );
+    }
+    paint(k, color);
+    return k;
+  }
+  for (let i = 0; i < pos.count; i++)
+    paint(i, pos.getX(i) < plane ? toe : heel);
+  const index = g.index.array;
+  for (let k = 0; k < index.length; k += 3) {
+    const a = index[k],
+      b = index[k + 1],
+      c = index[k + 2];
+    const left = pos.getX(a) < plane;
+    if (pos.getX(b) < plane === left && pos.getX(c) < plane === left) {
+      indices.push(a, b, c);
+      continue;
+    }
+    const tri = [a, b, c];
+    for (const front of [true, false]) {
+      const polygon = [];
+      for (let e = 0; e < 3; e++) {
+        const i = tri[e],
+          j = tri[(e + 1) % 3];
+        const inside = pos.getX(i) < plane === front;
+        if (inside) polygon.push(i);
+        if (inside !== (pos.getX(j) < plane === front))
+          polygon.push(cut(i, j, front ? toe : heel));
+      }
+      indices.push(polygon[0], polygon[1], polygon[2]);
+      if (polygon.length === 4)
+        indices.push(polygon[0], polygon[2], polygon[3]);
+    }
+  }
+  for (const [name, attr] of Object.entries(attrs))
+    g.setAttribute(
+      name,
+      new T.Float32BufferAttribute(values[name], attr.itemSize),
+    );
+  g.setIndex(indices);
+  material.color.setScalar(material.map ? 1.18 : 1);
+}
+
 export function build(d, maps, showLast = false) {
   d = restoreDesign(d);
   const r = d.length / 270,
@@ -111,6 +183,22 @@ export function build(d, maps, showLast = false) {
       material = material.clone();
       material.vertexColors = true;
     }
+    if (
+      byId.footbed.twoTone &&
+      ["footbed", "sock", "insock"].includes(id) &&
+      !material.transparent
+    )
+      tintInsole(g, material, byId.footbed, d.length);
+    const size = piece?.textureSize ?? 100;
+    if (
+      size !== 100 &&
+      !piece.panel &&
+      !material.transparent &&
+      (material.map || material.bumpMap)
+    ) {
+      const uv = g.attributes.uv;
+      for (let i = 0; i < uv.array.length; i++) uv.array[i] *= 100 / size;
+    }
     const mesh = new T.Mesh(g, material);
     mesh.name = piece?.name || parts[part] || "Last";
     mesh.userData.component = id;
@@ -118,6 +206,7 @@ export function build(d, maps, showLast = false) {
     group.add(mesh);
     return mesh;
   }
+  const cross = crossed(d);
   const half = d.length / 2;
   const width = (x) => halfWidth(d, x);
   const axis = (x) => centerline(d, x);
@@ -155,8 +244,13 @@ export function build(d, maps, showLast = false) {
             ao *= 0.26 + 0.74 * clamp((distance + 0.043) / 0.15, 0, 1);
           }
         } else if (part === 1 && !flip && !closed && !showLast) {
-          for (const [pos, w] of d.straps)
-            ao *= 1 - 0.84 * exp(-(((x - pos) / (w * 0.78)) ** 2));
+          const across = clamp((z - axis(x)) / max(1, width(x)), -1, 1);
+          d.straps.forEach(([pos, w], i) => {
+            const center = cross
+              ? pos + ((d.straps[1 - i][0] - pos) * (1 + across)) / 2
+              : pos;
+            ao *= 1 - 0.84 * exp(-(((x - center) / (w * 0.78)) ** 2));
+          });
         }
         return [
           [x, y, z],
@@ -451,8 +545,8 @@ export function build(d, maps, showLast = false) {
           const eye = shell(u, v(u, 0.039), 5 * r);
           const hole = add(
             new T.TorusGeometry(
-              2.8 * r,
-              r,
+              (eyeSize(d) * 2.8) / 7.6,
+              eyeSize(d) / 7.6,
               8,
               22,
               d.hooks ? PI * 1.55 : 2 * PI,
@@ -645,13 +739,35 @@ export function build(d, maps, showLast = false) {
       const spec = byId[key];
       const buckle = d.hardware !== "None",
         R = width(x0),
-        length = (PI * (R + h)) / 2 + 14;
+        length = cross ? spec.length : (PI * (R + h)) / 2 + 14;
+      const other = cross && byId["strap" + (1 - i)];
+      const hardware = buckleSize(d, i);
+      const { center, join, tip } = buckleBands(d);
       // s follows the arch, t measures across the strap, offset follows its normal.
       function at(t, s, offset = 0) {
         if (spec.template === "Tapered") t *= 1 - 0.44 * s;
         if (spec.template === "Rounded") t *= 1 - 0.18 * Math.pow(2 * s - 1, 6);
-        const a = PI * s,
-          x = x0 + t + sin(a) * (-3.5 + 2 * s) + 2 * (s - 0.5);
+        const a = PI * s;
+        if (cross) {
+          const [x1, , h1] = d.straps[1 - i];
+          const blend = (1 - cos(a)) / 2;
+          const x = x0 + (x1 - x0) * blend + t;
+          const station = x0 === x1 ? blend : clamp((x - x0) / (x1 - x0), 0, 1);
+          const lift =
+            i === d.crossTop
+              ? ((spec.thickness + other.thickness) / 2 + 1) *
+                min(1, 2 * sin(a) ** 2)
+              : 0;
+          const z =
+            axis(x) -
+            cos(a) * (width(x) + 0.8 + offset + lift - 1.7 * pow(cos(a), 10));
+          const y =
+            top(x) -
+            1 +
+            sin(a) * (h + (h1 - h) * station + 6 * r + offset + lift);
+          return V(x, y, z);
+        }
+        const x = x0 + t + sin(a) * (-3.5 + 2 * s) + 2 * (s - 0.5);
         const radius = width(x) + 0.8;
         const z = axis(x) - cos(a) * (radius + offset - 1.7 * pow(cos(a), 10));
         const y = top(x) - 1 + sin(a) * (h + 6 * r + offset + t * 0.13);
@@ -694,7 +810,7 @@ export function build(d, maps, showLast = false) {
                 ? 0.13
                 : o < 1
                   ? 0.54
-                  : !flap && buckle && s < end && s > 0.54
+                  : !flap && buckle && s < end && s > join
                     ? 0.48
                     : 0.96;
             return [[...p], t / 46, (s * length) / 46, ao];
@@ -754,42 +870,57 @@ export function build(d, maps, showLast = false) {
         band(0, 1, 0, false);
         continue;
       }
-      band(0.525, 1, 0, false);
-      band(0, 0.824, 4, true);
+      band(join, 1, 0, false);
+      band(0, tip, spec.thickness, true);
       key = null;
       // Solid rounded buckle frame with center bar and prong.
-      const center = 0.652,
-        rx = w / 2 + 3.5,
-        ry = 13;
-      const frame = (x, y, o = 8.4) => at(x, center + y / length, o);
+      const rx = hardware.span / 2,
+        ry = hardware.depth / 2;
+      const corner = min(5 * r, rx * 0.7, ry * 0.7);
+      const face = 1.5 * spec.thickness;
+      const frame = (x, y, o = face + 2.4 * r) => at(x, center + y / length, o);
       const ring = [];
       for (let i = 0; i < 4; i++)
         for (let j = 0; j <= 10; j++) {
           const a = ((i + j / 10) * PI) / 2;
           ring.push(
             frame(
-              (i === 0 || i === 3 ? 1 : -1) * (rx - 5) + 5 * cos(a),
-              (i < 2 ? 1 : -1) * (ry - 5) + 5 * sin(a),
+              (i === 0 || i === 3 ? 1 : -1) * (rx - corner) + corner * cos(a),
+              (i < 2 ? 1 : -1) * (ry - corner) + corner * sin(a),
             ),
           );
         }
       ring.push(ring[0]);
-      pipe(ring, 2.6, 4);
+      pipe(ring, 2.6 * r, 4);
       pipe(
-        samples(12, (t) => frame((t * 2 - 1) * rx, 0, 1.7)),
-        1.8,
+        samples(12, (t) => frame((t * 2 - 1) * rx, 0, spec.thickness / 2)),
+        1.8 * r,
         4,
       );
       for (let j = -3; j <= 2; j++) {
-        const s = center + (j * 8.7) / length;
-        dot(at(0, s, 5.2), 1.73, 0, dark);
+        const s = center + (j * 8.7 * r) / length;
+        dot(at(0, s, face - 0.8 * r), 1.73 * r, 0, dark);
       }
       pipe(
-        [frame(0, 0, 5), frame(0, 2, 8.2), frame(0, 12, 11), frame(0, 15, 9.6)],
-        1.4,
+        [
+          frame(0, 0, face - r),
+          frame(0, ry * 0.15, face + 2.2 * r),
+          frame(0, ry * 0.92, face + 5 * r),
+          frame(0, ry + 2 * r, face + 3.6 * r),
+        ],
+        1.4 * r,
         4,
       );
-      for (const t of [-1, 1]) dot(at(t * (w / 2 - 6), 0.913, 1.15), 2.35, 4);
+      for (const t of [-1, 1])
+        dot(
+          at(
+            t * max(w * 0.2, w / 2 - 6 * r),
+            cross ? 0.955 : 0.913,
+            spec.thickness / 2 - 0.6 * r,
+          ),
+          hardware.rivet / 2,
+          4,
+        );
     }
   key = null;
   if (thread.length) add(mergeGeometries(thread), 5);

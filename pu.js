@@ -144,6 +144,19 @@ export function upperTemplate(name = "Pillow") {
   }
   return { name, panels };
 }
+// Apply the X outline without replacing panel finishes, artwork or hardware.
+export function crossPanels(pu) {
+  const cross = upperTemplate("Cross");
+  return {
+    ...pu,
+    name: cross.name,
+    panels: cross.panels.map((shape, i) => ({
+      ...(pu.panels[i] ?? shape),
+      front: shape.front,
+      back: shape.back,
+    })),
+  };
+}
 export function newPanel(n) {
   const start = [15, 55, 36, 68][n];
   return panel(

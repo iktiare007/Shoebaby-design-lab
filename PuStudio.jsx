@@ -23,13 +23,14 @@ import {
   outline,
   reshape,
   movePanel,
+  crossPanels,
   templatesPU,
   upperTemplate,
   puPalette,
   finishesPU,
   newPanel,
 } from "./pu";
-import { categories, categoryNames, puCategories } from "./workshop";
+import { studSize, preset, categoryNames, puCategories } from "./workshop";
 import "./pu.css";
 
 const shelfKey = "shoebaby.uppers.v1";
@@ -486,12 +487,14 @@ export function StudioPanel({ studio, d, original }) {
     change({ ...draft, panels: list });
     pick(index + step);
   }
-  function range(name, value, min, max, step, set) {
+  function range(name, value, min, max, step, set, unit = "mm") {
     return (
       <label className="range">
         <span>
           {name}
-          <output>{value} mm</output>
+          <output>
+            {value} {unit}
+          </output>
         </span>
         <input
           type="range"
@@ -544,7 +547,7 @@ export function StudioPanel({ studio, d, original }) {
               <Btn
                 key={cat}
                 active={draft.fit === cat}
-                onClick={() => load(upperTemplate(categories[cat].upper), cat)}
+                onClick={() => load(preset(cat).pu, cat)}
               >
                 <img
                   alt=""
@@ -647,6 +650,14 @@ export function StudioPanel({ studio, d, original }) {
             }}
           />
         </div>
+        {panels.length === 2 && (
+          <Btn
+            className="border wide crossButton"
+            onClick={() => load(crossPanels(draft))}
+          >
+            Cross these two straps
+          </Btn>
+        )}
       </section>
       <section>
         <strong>PU finish</strong>
@@ -705,6 +716,15 @@ export function StudioPanel({ studio, d, original }) {
           1,
           resize,
         )}
+        {range(
+          "Texture size",
+          p.textureSize ?? 100,
+          25,
+          300,
+          5,
+          (textureSize) => ({ textureSize }),
+          "%",
+        )}
         {range("Padding", p.pad, 0, 6, 0.5, (pad) => ({ pad }))}
       </section>
       <Artwork key={index} p={p} edit={edit} />
@@ -730,6 +750,10 @@ export function StudioPanel({ studio, d, original }) {
             )}
           </div>
         ))}
+        {p.studs &&
+          range("Stud diameter", studSize(d, p), 1, 12, 0.1, (studSize) => ({
+            studSize,
+          }))}
         {range("Seam allowance", p.seam ?? 3, 0, 10, 0.5, (seam) => ({ seam }))}
       </section>
       <Shelf studio={studio} />

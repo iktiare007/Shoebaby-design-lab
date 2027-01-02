@@ -1,5 +1,6 @@
 import * as T from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+import { studSize } from "./workshop.js";
 import { profile, puArc } from "./pu.js";
 
 const { sin, cos, PI, pow, min, max, abs, exp } = Math;
@@ -93,8 +94,9 @@ export function moldedPanel({
     const y0 = closed ? bed(x) - 2 * r : top(x) - 0.7 * r;
     const radius = width(x) + 0.45 * r;
     const grain = arc * u;
+    const pitch = (28 * r * (p.textureSize ?? 100)) / 100;
     const diamonds = abs(
-      sin(((grain + x) * PI) / (28 * r)) * sin(((grain - x) * PI) / (28 * r)),
+      sin(((grain + x) * PI) / pitch) * sin(((grain - x) * PI) / pitch),
     );
     const puff = quilt ? pow(diamonds, 0.48) : 1;
     const pad = p.pad * puff * (1 - (1 - fillet) ** 2) * fade;
@@ -115,7 +117,8 @@ export function moldedPanel({
       if (p.stitch)
         shade *= 1 - 0.24 * exp(-(((distance / r - 2.8) / 0.7) ** 2));
     }
-    return [vec(x, y, z), grain / 35, x / 35, shade];
+    const repeat = (35 * (p.textureSize ?? 100)) / 100;
+    return [vec(x, y, z), grain / repeat, x / repeat, shade];
   }
   const point = (u, v, delta) => at(u, v, delta)[0];
   const n = quilt ? 176 : 80,
@@ -228,7 +231,7 @@ export function moldedPanel({
     if (p.studs) {
       for (const u of [0.076, 0.924]) {
         const pos = edge(u, 6, 0.3);
-        const stud = new T.SphereGeometry(2.55 * r, 18, 12);
+        const stud = new T.SphereGeometry(studSize(d, p) / 2, 18, 12);
         stud.translate(...pos);
         studs.push(stud);
       }

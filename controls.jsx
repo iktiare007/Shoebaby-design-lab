@@ -1,6 +1,19 @@
 import { PenTool } from "lucide-react";
 import { LastFields, Field } from "./PartsEditor";
-import { allowed, preset, changeStyle as switchStyle, round } from "./workshop";
+import { crossPanels } from "./pu";
+import {
+  crossed,
+  library,
+  sizePart,
+  setEdit,
+  buckleSize,
+  eyeSize,
+  studSize,
+  allowed,
+  preset,
+  changeStyle as switchStyle,
+  round,
+} from "./workshop";
 import React from "react";
 import {
   Check,
@@ -141,6 +154,215 @@ function Palette({ color, set }) {
     </>
   );
 }
+function InsoleColors({ d, update }) {
+  const f = d.finishes[1];
+  const toe = d.edits.footbed?.color ?? f.color;
+  const heel = f.accent ?? "#344969";
+  function change(patch) {
+    update({
+      finishes: d.finishes.map((v, i) => (i === 1 ? { ...v, ...patch } : v)),
+      ...(patch.color && d.edits.footbed?.color
+        ? setEdit(d, "footbed", { color: patch.color })
+        : {}),
+    });
+  }
+  return (
+    <section>
+      <label className="check">
+        <input
+          type="checkbox"
+          checked={!!f.twoTone}
+          onChange={() => change({ twoTone: !f.twoTone })}
+        />
+        Two-color insole
+      </label>
+      {f.twoTone && (
+        <>
+          <div className="insolePaint">
+            {[
+              ["Toe", toe, "color"],
+              ["Heel", heel, "accent"],
+            ].map(([name, color, key]) => (
+              <label key={key}>
+                <input
+                  type="color"
+                  aria-label={name + " color"}
+                  value={color}
+                  onChange={(e) =>
+                    change({ [key]: e.target.value.toUpperCase() })
+                  }
+                />
+                {name}
+              </label>
+            ))}
+            <Btn
+              className="border"
+              onClick={() => change({ color: heel, accent: toe })}
+            >
+              Swap
+            </Btn>
+          </div>
+          <Range
+            name="Split from toe"
+            min={15}
+            max={85}
+            value={f.split ?? 55}
+            unit="%"
+            set={(split) => change({ split })}
+          />
+          <div
+            className="toneSample"
+            style={{
+              background: `linear-gradient(to right, ${toe} ${f.split ?? 55}%, ${heel} ${f.split ?? 55}%)`,
+            }}
+          />
+        </>
+      )}
+    </section>
+  );
+}
+
+function MaterialSize({ d, part, update }) {
+  const pieces = library(d).filter((p) => p.slot === part && !p.panel);
+  const [selected, pick] = React.useState("");
+  const p = pieces.find((q) => q.id === selected) ?? pieces[0];
+  if (!p) return null;
+  return (
+    <section>
+      <strong>Material size</strong>
+      {pieces.length > 1 && (
+        <Select
+          label="Piece"
+          options={pieces.map((q) => q.name)}
+          value={p.name}
+          onChange={(name) => pick(pieces.find((q) => q.name === name).id)}
+        />
+      )}
+      {["length", "width", "thickness"].map((key, i) => (
+        <Field
+          key={key}
+          label={["Length", "Width", "Thickness"][i]}
+          value={p[key]}
+          min={[6, 4, p.id === "outsole" ? 4 : p.id === "midsole" ? 5 : 0.5][i]}
+          max={[1200, 250, p.id === "heel" ? 70 : 40][i]}
+          set={(v) => update(sizePart(d, p, { [key]: round(v) }))}
+        />
+      ))}
+      <Range
+        name="Texture size"
+        unit="%"
+        min={25}
+        max={300}
+        value={p.textureSize ?? 100}
+        set={(textureSize) => update(setEdit(d, p.id, { textureSize }))}
+      />
+    </section>
+  );
+}
+
+function HardwareSize({ d, update }) {
+  const closed = d.style === "Closed shoe";
+  const buckles =
+    !d.pu && !closed && d.style !== "Flip-flop" && d.hardware !== "None";
+  const eyes = closed && d.laces !== false;
+  const studs = d.pu?.panels.some((p) => p.studs);
+  if (!buckles && !eyes && !studs)
+    return (
+      <p>
+        Enable buckles or lacing in Upper, or gold studs in PU Studio, to size
+        the hardware.
+      </p>
+    );
+  return (
+    <section>
+      <strong>Hardware size</strong>
+      {eyes && (
+        <Field
+          label={d.hooks ? "Hook diameter" : "Eyelet diameter"}
+          value={eyeSize(d)}
+          min={1}
+          max={16}
+          set={(v) =>
+            update({
+              finishes: d.finishes.map((f, i) =>
+                i === 4 ? { ...f, eyeSize: round(v) } : f,
+              ),
+            })
+          }
+        />
+      )}
+      {studs &&
+        d.pu.panels.map(
+          (p, i) =>
+            p.studs && (
+              <Field
+                key={i}
+                label={"Panel " + (i + 1) + " stud diameter"}
+                value={studSize(d, p)}
+                min={1}
+                max={12}
+                set={(v) =>
+                  update({
+                    pu: {
+                      ...d.pu,
+                      panels: d.pu.panels.map((q) =>
+                        q === p ? { ...q, studSize: round(v) } : q,
+                      ),
+                    },
+                  })
+                }
+              />
+            ),
+        )}
+      {buckles &&
+        d.straps.map((s, i) => {
+          const size = buckleSize(d, i);
+          return (
+            <div key={i}>
+              <div className="row">
+                <b>Strap {i + 1}</b>
+                <button
+                  className="link"
+                  onClick={() =>
+                    update(
+                      setEdit(d, "strap" + i, {
+                        span: undefined,
+                        depth: undefined,
+                        rivet: undefined,
+                      }),
+                    )
+                  }
+                >
+                  Auto fit
+                </button>
+              </div>
+              {[
+                ["Buckle width", "span", 6, 120],
+                ["Buckle height", "depth", 6, 60],
+                ["Rivet diameter", "rivet", 1, 14],
+              ].map(([label, key, min, max]) => (
+                <Field
+                  key={key}
+                  {...{ label, min, max }}
+                  value={size[key]}
+                  set={(v) =>
+                    update(setEdit(d, "strap" + i, { [key]: round(v) }))
+                  }
+                />
+              ))}
+            </div>
+          );
+        })}
+      {buckles && (
+        <p>
+          Frame dimensions are measured along the bar centerlines. Auto fit
+          follows the strap width and shoe size.
+        </p>
+      )}
+    </section>
+  );
+}
+
 export function Panel({
   beginStudio,
   tab,
@@ -182,7 +404,13 @@ export function Panel({
           <Btn
             icon={RotateCcw}
             title="Reset component material"
-            onClick={() => setF(defaults.finishes[part])}
+            onClick={() =>
+              update({
+                finishes: d.finishes.map((v, i) =>
+                  i === part ? defaults.finishes[part] : v,
+                ),
+              })
+            }
           />
         )}
         <Btn icon={X} className="mobile" title="Close panel" onClick={close} />
@@ -251,6 +479,8 @@ export function Panel({
               }
             />
           </section>
+          {part === 1 && <InsoleColors d={d} update={update} />}
+          {part === 4 && <HardwareSize d={d} update={update} />}
           {Object.values(d.edits).some((e) => e.type != null || e.color) && (
             <p>Individual materials in Parts override these group settings.</p>
           )}
@@ -291,6 +521,9 @@ export function Panel({
             <strong>Color</strong>
             <Palette color={f.color} set={(color) => setF({ color })} />
           </section>
+          {part < 4 && (
+            <MaterialSize key={part} d={d} part={part} update={update} />
+          )}
           <section>
             <strong>Finish</strong>
             <Range
@@ -336,6 +569,54 @@ export function Panel({
               onChange={changeStyle}
             />
           </section>
+          {d.pu && (
+            <section>
+              <Btn
+                className="wide border"
+                onClick={() => update({ pu: crossPanels(d.pu) })}
+              >
+                Cross two PU straps
+              </Btn>
+              <p>
+                Creates two crossing panels using the first two finishes.
+                Replaces all panel outlines and removes extra panels.
+              </p>
+              {d.pu.panels.length === 2 && (
+                <Btn
+                  className="wide border"
+                  onClick={() =>
+                    update({
+                      pu: { ...d.pu, panels: [...d.pu.panels].reverse() },
+                    })
+                  }
+                >
+                  Swap top strap
+                </Btn>
+              )}
+            </section>
+          )}
+          {!d.pu && !flip && !closed && d.straps.length === 2 && (
+            <section>
+              <label className="check">
+                <input
+                  type="checkbox"
+                  checked={crossed(d)}
+                  onChange={() => update({ crossTop: crossed(d) ? null : 1 })}
+                />
+                Cross two straps
+              </label>
+              {crossed(d) && (
+                <Select
+                  label="Top strap"
+                  value={"Strap " + (d.crossTop + 1)}
+                  options={["Strap 1", "Strap 2"]}
+                  onChange={(v) =>
+                    update({ crossTop: v === "Strap 1" ? 0 : 1 })
+                  }
+                />
+              )}
+            </section>
+          )}
           {d.pu && !closed ? null : closed ? (
             <section>
               <Select
@@ -411,6 +692,7 @@ export function Panel({
                         icon={Trash2}
                         onClick={() =>
                           update({
+                            crossTop: null,
                             straps: d.straps.filter((_, k) => k !== i),
                             edits: Object.fromEntries(
                               Object.entries(d.edits).flatMap(([id, v]) => {
@@ -453,6 +735,7 @@ export function Panel({
                     icon={Plus}
                     onClick={() =>
                       update({
+                        crossTop: null,
                         straps: [
                           ...d.straps,
                           [60, 22, 52].map((v) => round(v * r)),
@@ -465,10 +748,12 @@ export function Panel({
                 </section>
               )}
             </>
-          )}{" "}
+          )}
+          {!flip && <HardwareSize d={d} update={update} />}
         </>
       ) : tab === "Sole" ? (
         <>
+          <InsoleColors d={d} update={update} />
           <section>
             <strong>Sole profile</strong>
             <div className="flex">

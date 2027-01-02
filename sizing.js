@@ -16,6 +16,7 @@ const child = (a, b) =>
     (n) => n + "C",
   );
 export const guides = {
+  "Men's PU": { EU: eu(38, 48), UK: uk(5, 13) },
   "Women's PU": { EU: eu(34, 43), UK: uk(2, 9) },
   "Kids' PU": { EU: eu(26, 38), UK: [...child(8, 13), ...uk(1, 5)] },
   "Toddler PU": { EU: eu(18, 26), UK: child(2, 8) },

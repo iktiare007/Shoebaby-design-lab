@@ -15,7 +15,7 @@ Run `npm test` for geometry, pattern, grading and export checks. Use `npm run bu
 
 ## Design workflow
 
-1. Open **Projects** to create a design or use the category selector above the canvas. Choose leather sandals, sandals, baby and first-walker, toddler and kids, women's footwear, or the three PU presets below. Switching categories resets the setup. Duplicate the project first to keep a separate version. Use the title menu to name its colorway.
+1. Open **Projects** to create a design or use the category selector above the canvas. Choose leather sandals, sandals, baby and first-walker, toddler and kids, women's footwear, or the four PU presets below. Switching categories resets the setup. Duplicate the project first to keep a separate version. Use the title menu to name its colorway.
 2. Choose a style in **Upper** or **Sketch**. Changing style resets the strap layout, midsole thickness and part overrides. Sketches are 2D overlays on the perspective view.
 3. In **Last**, enter the larger foot's length and allowance in millimeters. Review width, girth, instep and toe spring. Select a neighboring last length to grade the design, or check **Export all three sizes** for a three-size run. Grading scales measurements proportionally. Review each size separately.
 4. Use **Parts** to select an applicable component, including optional linings and reinforcements. Enable excluded parts to include them. Switch between **2D pattern** and **3D model**. Template and measurement controls share the same design. Press Enter or leave a numeric field to apply it. Strap length is constrained by the modeled arch. Center and snap operate along the length of the sole.
@@ -31,6 +31,14 @@ Run `npm test` for geometry, pattern, grading and export checks. Use `npm run bu
 
 The 3D models are concept previews. Patterns use parametric outlines with estimated bend and stretch compensation, not measured surface unfolding. Basic fit warnings check dimensions and overlaps. They cannot certify fit, safety, material waterproofing, collision clearance or manufacturing tolerances. Verify patterns on a physical last and prototype before production.
 
+## Strap layout, sizing and insole colors
+
+- **Upper → Cross two straps** crosses a pair of standard straps. Choose which sits on top. Set the two positions apart to give each end its own anchor. The estimated diagonal run is included in the pattern length.
+- **Upper → Cross two PU straps** creates two crossing panels with the first two finishes. This replaces the old outlines and any extra panels. Use **Swap top strap** to reverse the order. With two panels in PU Studio, **Cross these two straps** applies the same layout.
+- **Upper** or **Materials → Hardware** sizes each buckle frame and its rivets in mm. Frame width and height run between bar centerlines. Auto fit restores proportional sizing. Eyelets, hooks and PU studs have diameter settings when enabled. Entered hardware dimensions stay fixed during grading.
+- **Materials → Material size** adjusts the selected piece's dimensions and texture scale. PU panels have their own width, padding and texture size in PU Studio. Imported hardware and materials have separate measurements in **Photo parts**.
+- **Sole → Two-color insole** sets toe and heel colors and a split measured from the toe. This also appears in **Materials → Footbed**. The colors describe a finish on one continuous insole. The pattern stays in one piece.
+
 ## PU Upper Studio
 
 Choose a complete design in **Category presets** or preview it in **PU Studio → Footwear presets**. Each includes editable PU panels, footbed, midsole and outsole.
@@ -40,6 +48,7 @@ Choose a complete design in **Category presets** or preview it in **PU Studio �
 | Women's PU | Rose crossover on a 30 mm wedge | 249 mm | 6 mm |
 | Kids' PU | Dash sport straps and heel band | 197 mm | 5 mm |
 | Toddler PU | Blossom quilted bands and heel band | 143 mm | 4 mm |
+| Men's PU | Atlas crossed straps | 270 mm | 6 mm |
 
 In PU Studio, select **Keep current fit** to use just the upper on your existing footwear. **Apply to footwear** commits the preview. Adjust dimensions in **Last** and edit or disable the child heel band in **Parts**. The sizes are editable examples. Verify fit on a physical last before making footwear.
 
@@ -53,7 +62,7 @@ Panel shapes scale with the last. Review cut drafts and validate physical fit, e
 
 ## Bangladesh sizing for PU footwear
 
-Choose Women's PU, Kids' PU or Toddler PU in **PU Studio** or **Category presets**. The size picker is in **PU Studio** and **Last**. Choose a size to resize the last, upper and patterns. The smaller number on each button is foot length in millimeters. The app adds the project's allowance once. Verify width, girth and physical fit on the intended last.
+Choose Women's PU, Kids' PU, Toddler PU or Men's PU in **PU Studio** or **Category presets**. The size picker is in **PU Studio** and **Last**. Choose a size to resize the last, upper and patterns. The smaller number on each button is foot length in millimeters. The app adds the project's allowance once. Verify width, girth and physical fit on the intended last.
 
 **Factory** accepts size codes and corresponding foot lengths from your Bangladesh supplier. Paste one pair per line in ascending foot length, with a comma, space or tab between columns. Both Bangla and English digits work. Use foot length in mm, excluding any allowance. The chart is stored with this project. Choose a code after saving the chart. In Studio, choose **Apply to footwear** to commit changes. Duplicate your project before switching categories.
 

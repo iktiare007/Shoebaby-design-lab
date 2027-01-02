@@ -3,6 +3,10 @@ import { nearby, sizeLabel, selectedSize } from "./sizing.js";
 import { outline, puLabel } from "./pu.js";
 import {
   library,
+  buckleSize,
+  buckleBands,
+  eyeSize,
+  studSize,
   halfWidth,
   centerline,
   round,
@@ -117,8 +121,8 @@ export function pieces(d) {
       d.hardware !== "None";
     for (const [suffix, ratio] of buckle
       ? [
-          [" · tongue", 0.824],
-          [" · buckle", 0.475],
+          [" · tongue", buckleBands(d).tip],
+          [" · buckle", 1 - buckleBands(d).join],
         ]
       : [["", 1]]) {
       const path = pattern(d, p, ratio);
@@ -171,7 +175,12 @@ export function bill(d, set = pieces(d)) {
     name: p.number + ". " + p.name,
     material: p.photo
       ? "Photo part"
-      : (p.panel ? puLabel(p.panel) : materials[p.type]) + " " + p.color,
+      : (p.panel ? puLabel(p.panel) : materials[p.type]) +
+        " " +
+        p.color +
+        (p.id === "footbed" && p.twoTone
+          ? " / " + (p.accent ?? "#344969")
+          : ""),
     qty: p.quantity,
     unit: p.photo ? "pcs" : "m²",
     cost: p.cost,
@@ -189,7 +198,14 @@ export function bill(d, set = pieces(d)) {
     if (p.stitch)
       add(p.name + " thread", p.panel.thread, length * 1.25, "m", 0.06);
     if (p.panel.piping) add(p.name + " piping", p.color, length, "m", 0.38);
-    if (p.panel.studs) add(p.name + " studs", "Gold", 4, "pcs", 0.06);
+    if (p.panel.studs)
+      add(
+        p.name + " studs",
+        "Gold " + studSize(d, p.panel) + " mm",
+        4,
+        "pcs",
+        0.06,
+      );
     if (p.panel.pad)
       add(
         p.name + " padding",
@@ -205,21 +221,38 @@ export function bill(d, set = pieces(d)) {
       add("Laces", d.finishes[5].color, (d.length * 3.4) / 1000, "m", 0.55);
       add(
         d.hooks ? "Lace hooks" : "Eyelets",
-        d.finishes[4].color,
+        d.finishes[4].color + " " + eyeSize(d) + " mm",
         8,
         "pcs",
         0.055,
       );
     }
   } else if (!d.pu && d.style !== "Flip-flop" && d.hardware !== "None") {
-    add(
-      "Buckles",
-      d.hardware + " " + d.finishes[4].color,
-      d.straps.length,
-      "pcs",
-      0.72,
-    );
-    add("Rivets", d.finishes[4].color, d.straps.length * 2, "pcs", 0.06);
+    d.straps.forEach((_, i) => {
+      const { span, depth, rivet } = buckleSize(d, i);
+      const label = "Strap " + (i + 1);
+      add(
+        label + " buckle",
+        d.hardware +
+          " " +
+          d.finishes[4].color +
+          " " +
+          span +
+          " x " +
+          depth +
+          " mm",
+        1,
+        "pcs",
+        0.72,
+      );
+      add(
+        label + " rivets",
+        d.finishes[4].color + " " + rivet + " mm",
+        2,
+        "pcs",
+        0.06,
+      );
+    });
   }
   return rows;
 }

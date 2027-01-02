@@ -2,7 +2,7 @@ import { sizeLabel } from "./sizing.js";
 import { puLabel } from "./pu.js";
 import { jsPDF } from "jspdf";
 import { pieces, bill, sizes, total } from "./patterns.js";
-import { round, checks } from "./workshop.js";
+import { round, checks, crossed } from "./workshop.js";
 import { materials } from "./design.js";
 export function techPack(design) {
   const doc = new jsPDF({ unit: "mm", format: "a4", compress: true });
@@ -118,6 +118,29 @@ export function techPack(design) {
           14,
           140 + 7 * i,
         ),
+      );
+    if (crossed(d))
+      txt(
+        "Crossed straps   /   Strap " + (1 + d.crossTop) + " on top",
+        14,
+        158,
+        9,
+        true,
+      );
+    const insole = set.find((p) => p.id === "footbed");
+    if (insole?.twoTone)
+      txt(
+        "Insole   /   Toe " +
+          insole.color +
+          "   /   Heel " +
+          (insole.accent ?? "#344969") +
+          "   /   Split " +
+          (insole.split ?? 55) +
+          "% from toe",
+        14,
+        176,
+        9,
+        true,
       );
     const warnings = checks(d);
     txt("Fit review", 14, 186, 12, true);

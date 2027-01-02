@@ -532,9 +532,24 @@ export function Sheet({ d, id, show, open }) {
                 stroke="var(--green)"
                 strokeWidth={1.6 * scale}
               />
+              {p.id === "footbed" && p.twoTone && (
+                <defs>
+                  <linearGradient id="insoleSplit">
+                    <stop offset={(p.split ?? 55) + "%"} stopColor={p.color} />
+                    <stop
+                      offset={(p.split ?? 55) + "%"}
+                      stopColor={p.accent ?? "#344969"}
+                    />
+                  </linearGradient>
+                </defs>
+              )}
               <polygon
                 points={path(line)}
-                fill={p.color}
+                fill={
+                  p.id === "footbed" && p.twoTone
+                    ? "url(#insoleSplit)"
+                    : p.color
+                }
                 fillOpacity=".22"
                 stroke="var(--green)"
                 strokeDasharray={`${scale * 1.5} ${scale * 3}`}

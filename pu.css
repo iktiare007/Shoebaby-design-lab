@@ -441,3 +441,6 @@ button.puMaterial.active {
   background: var(--cream);
   color: var(--green);
 }
+.crossButton {
+  margin-top: 12px;
+}

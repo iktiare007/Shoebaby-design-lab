@@ -458,3 +458,28 @@ button.reviewBtn.issue {
 .bdGrades button span {
   font-size: 11px;
 }
+.insolePaint,
+.insolePaint label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 13px;
+}
+.insolePaint {
+  margin: 14px 0;
+}
+.insolePaint input {
+  background: var(--field);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 2px;
+  height: 36px;
+  width: 42px;
+  cursor: pointer;
+}
+.toneSample {
+  height: 13px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+}

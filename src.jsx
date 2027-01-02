@@ -279,6 +279,7 @@ function App() {
     d.arch,
     d.stitch,
     d.hardware,
+    d.crossTop,
     tab === "Last",
   ]);
   const soloId =

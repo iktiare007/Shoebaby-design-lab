@@ -107,6 +107,22 @@ export const categories = {
     colors: ["#E9857D", "#FFE1C4", "#FFF0D5", "#C76C5C"],
     description: "Quilted bands · 11 mm growing room",
   },
+  "Men's PU": {
+    title: "Atlas Cross",
+    upper: "Cross",
+    style: "Double strap",
+    foot: 265,
+    room: 5,
+    width: 104,
+    girth: 245,
+    instep: 72,
+    step: 6,
+    heel: 5,
+    mid: 12,
+    sole: 8,
+    colors: ["#382F2E", "#E5C59D", "#443839", "#252426"],
+    description: "Crossed straps · 270 mm last",
+  },
 };
 export const categoryNames = Object.keys(categories);
 export const puCategories = categoryNames.filter(
@@ -128,6 +144,7 @@ export const extras = {
   grip: true,
   mirror: false,
   pu: null,
+  crossTop: null,
   sizing: null,
   photos: [],
 };
@@ -184,6 +201,10 @@ export function preset(
   }
   if (p.upper) {
     d.pu = upperTemplate(p.upper);
+    if (category === "Men's PU") {
+      d.pu.panels[0].color = "#AC7246";
+      d.pu.panels[1].color = p.colors[0];
+    }
     d.name = p.title;
     d.hardware = "None";
     d.heel = p.heel;
@@ -228,6 +249,7 @@ export function changeStyle(d, style) {
   const s = preset(d.category, style);
   return {
     style,
+    crossTop: null,
     pu: categories[d.category].upper ? d.pu : null,
     mid: s.mid,
     straps: s.straps.map((a) => a.map((v) => round((v * d.length) / s.length))),
@@ -315,6 +337,41 @@ export function heelAnchors(d) {
     ),
   );
 }
+export function crossed(d) {
+  return (
+    !d.pu &&
+    d.style !== "Flip-flop" &&
+    d.style !== "Closed shoe" &&
+    d.straps.length === 2 &&
+    (d.crossTop === 0 || d.crossTop === 1)
+  );
+}
+// Crossed bands run diagonally between opposite attachment points.
+export function buckleBands(d) {
+  return crossed(d)
+    ? { join: 0.67, tip: 0.92, center: 0.76 }
+    : { join: 0.525, tip: 0.824, center: 0.652 };
+}
+export function strapRun(d) {
+  return crossed(d) ? Math.abs(d.straps[0][0] - d.straps[1][0]) : 0;
+}
+function strapLength(d, x, h) {
+  const arc = (Math.PI / 2) * (halfWidth(d, x) + h + (6 * d.length) / 270);
+  return Math.hypot(arc, strapRun(d));
+}
+export function buckleSize(d, i) {
+  const edit = d.edits?.["strap" + i];
+  const r = d.length / 270;
+  return {
+    span: edit?.span ?? round(d.straps[i][1] + 7 * r),
+    depth: edit?.depth ?? round(26 * r),
+    rivet: edit?.rivet ?? round(4.7 * r),
+  };
+}
+export const eyeSize = (d) =>
+  d.finishes[4].eyeSize ?? round((7.6 * d.length) / 270);
+export const studSize = (d, p) => p.studSize ?? round((5.1 * d.length) / 270);
+
 export function library(d, all = false) {
   const out = [],
     closed = d.style === "Closed shoe",
@@ -409,7 +466,7 @@ export function library(d, all = false) {
     d.straps.forEach(([x, w, h], i) => {
       const len = flip
         ? Math.hypot(L * 0.34 + x + 28 * r, W * 0.46, h)
-        : (Math.PI / 2) * (halfWidth(d, x) + h + 6 * r);
+        : strapLength(d, x, h);
       add(
         "strap" + i,
         flip ? "Thong strap" : "Strap " + (i + 1),
@@ -495,7 +552,7 @@ export function library(d, all = false) {
         "Strap " + (i + 1) + " lining",
         1,
         1,
-        (Math.PI / 2) * (halfWidth(d, x) + h + 6 * r),
+        strapLength(d, x, h),
         w,
         "round",
         1,
@@ -581,7 +638,13 @@ export function sizePart(d, p, changes) {
                     (d.width * 0.46) ** 2,
                 ),
               )
-            : (2 * changes.length) / Math.PI - halfWidth(d, x) - 6 * r;
+            : (2 *
+                Math.sqrt(
+                  Math.max(0, changes.length ** 2 - strapRun(d) ** 2),
+                )) /
+                Math.PI -
+              halfWidth(d, x) -
+              6 * r;
         h = round(clamp(h, 8 * r, 115 * r));
       }
       return [x, changes.width ?? w, h];
@@ -615,10 +678,21 @@ export function checks(d) {
             (i + 1) +
             " misses the sole edge. Center it or resize the outsole.",
         );
+      if (
+        d.hardware !== "None" &&
+        buckleSize(d, i).span < w + (5.2 * d.length) / 270
+      )
+        warnings.push("Buckle " + (i + 1) + " is narrow for its strap.");
       if (h > d.instep * 1.35)
         warnings.push("Strap " + (i + 1) + " sits high above the instep.");
       if (d.straps.some(([y, v], j) => j < i && Math.abs(x - y) < (w + v) / 2))
-        warnings.push("Strap " + (i + 1) + " overlaps another strap.");
+        warnings.push(
+          "Strap " +
+            (i + 1) +
+            (crossed(d)
+              ? " overlaps at the anchor. Spread the strap positions."
+              : " overlaps another strap."),
+        );
     });
   if (
     list.some(
